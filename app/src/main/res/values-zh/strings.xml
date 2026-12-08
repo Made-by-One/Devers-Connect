@@ -54,4 +54,8 @@
     <string name="ui_52">检查更新失败</string>
     <string name="ui_53">有可用更新</string>
     <string name="ui_54">打开下载</string>
+    <string name="ui_55">外观</string>
+    <string name="ui_56">跟随系统</string>
+    <string name="ui_57">浅色</string>
+    <string name="ui_58">深色</string>
 </resources>
