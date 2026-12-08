@@ -62,4 +62,6 @@
     <string name="ui_60">没有进行中的任务</string>
     <string name="ui_61">正在解压游戏</string>
     <string name="ui_62">连接不可用</string>
+    <string name="ui_63">取消任务</string>
+    <string name="ui_64">返回</string>
 </resources>
