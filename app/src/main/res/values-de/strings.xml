@@ -64,4 +64,8 @@
     <string name="ui_62">Keine Verbindung</string>
     <string name="ui_63">Vorgang abbrechen</string>
     <string name="ui_64">Zurück</string>
+    <string name="ui_65">Benachrichtigungen</string>
+    <string name="ui_66">Entpacken abgeschlossen</string>
+    <string name="ui_67">Entpacken abgebrochen</string>
+    <string name="ui_68">Entpacken fehlgeschlagen</string>
 </resources>
