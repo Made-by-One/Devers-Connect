@@ -85,14 +85,16 @@ fun ConnectScreen() {
             },
             confirmButton = {})
     }
+    val vault = remember(context) { SessionVault(context.applicationContext) }
+    val restored = remember { vault.load()?.let { data -> runCatching { ConnectClient(data.getString("origin"), data.getString("fingerprint")); data }.getOrNull() } }
     var tab by remember { mutableStateOf("Home") }
     var manual by remember { mutableStateOf(false) }
-    var origin by remember { mutableStateOf("") }
-    var fingerprint by remember { mutableStateOf("") }
+    var origin by remember { mutableStateOf(restored?.optString("origin") ?: "") }
+    var fingerprint by remember { mutableStateOf(restored?.optString("fingerprint") ?: "") }
     var secret by remember { mutableStateOf("") }
     var polling by remember { mutableStateOf("") }
-    var token by remember { mutableStateOf("") }
-    var client by remember { mutableStateOf<ConnectClient?>(null) }
+    var token by remember { mutableStateOf(restored?.optString("token") ?: "") }
+    var client by remember { mutableStateOf<ConnectClient?>(if (restored != null) ConnectClient(origin, fingerprint) else null) }
     var status by remember { mutableStateOf("ui_34") }
     var launchTitle by remember { mutableStateOf("") }
     var games by remember { mutableStateOf(emptyList<GameSummary>()) }
@@ -270,7 +272,7 @@ fun ConnectScreen() {
                                 c.request("/pair/status", JSONObject().put("polling_secret", polling))
                             }
                             token = result.optString("token")
-                            if (token.isNotEmpty()) { polling = ""; status = "ui_39"; tab = "Library" }
+                            if (token.isNotEmpty()) { vault.save(origin, fingerprint, token); polling = ""; status = "ui_39"; tab = "Library" }
                             else status = "ui_40"
                         }
                     }) { Text(tr("ui_23")) }
@@ -320,7 +322,7 @@ fun ConnectScreen() {
                 TextButton(enabled = !busy, onClick = {
                     runRequest {
                         withContext(Dispatchers.IO) { requireNotNull(client).request("/devices/self/revoke", JSONObject(), token = token) }
-                        token = ""; client = null; games = emptyList(); status = "ui_42"
+                        vault.clear(); token = ""; client = null; games = emptyList(); status = "ui_42"
                     }
                 }) { Text(tr("ui_31")) }
             } else {
