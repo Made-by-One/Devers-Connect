@@ -62,4 +62,6 @@
     <string name="ui_60">Keine aktiven Vorgänge</string>
     <string name="ui_61">Spiel wird entpackt</string>
     <string name="ui_62">Keine Verbindung</string>
+    <string name="ui_63">Vorgang abbrechen</string>
+    <string name="ui_64">Zurück</string>
 </resources>
