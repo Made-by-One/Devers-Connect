@@ -106,6 +106,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
             runCatching { decodeGames(org.json.JSONArray(prefs.getString("library_cache", "[]"))) }.getOrDefault(emptyList())
         else emptyList())
     }
+    var selectedGameId by remember { mutableStateOf<String?>(null) }
     var search by remember { mutableStateOf("") }
     var favoritesOnly by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -193,6 +194,34 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
             }
         }
     }
+    val selectedGame = games.firstOrNull { it.id == selectedGameId }
+    selectedGame?.let { game ->
+        AlertDialog(
+            onDismissRequest = { selectedGameId = null },
+            title = { Text(game.title) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    DeversGlyph("Library", Modifier.size(48.dp))
+                    Text(tr("ui_47", game.playtime / 60))
+                    if (game.favorite) Text("★ " + tr("ui_28"))
+                    Text(tr(if (online) "ui_39" else "ui_37"))
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = online && !busy, onClick = {
+                    selectedGameId = null
+                    runRequest {
+                        require(game.id.matches(Regex("[A-Za-z0-9_-]{1,128}")))
+                        withContext(Dispatchers.IO) {
+                            requireNotNull(client).request("/games/" + game.id + "/launch", JSONObject(), token, UUID.randomUUID().toString())
+                        }
+                        launchTitle = game.title
+                        status = "ui_48"
+                    }
+                }) { Text(tr("ui_29")) }
+            }
+        )
+    }
     Scaffold(bottomBar = {
         NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
             listOf("Home" to "⌂", "Library" to "▦", "Devices" to "▣", "Settings" to "⚙").forEach { (name, glyph) ->
@@ -233,6 +262,13 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     StatTile(tr("ui_1"), if (token.isEmpty()) "—" else games.size.toString(), "Library", Modifier.weight(1f))
                     StatTile(tr("ui_28"), if (token.isEmpty()) "—" else games.count { it.favorite }.toString(), "Heart", Modifier.weight(1f))
+                }
+                Card(Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                        DeversGlyph("Library", Modifier.size(30.dp))
+                        Spacer(Modifier.width(14.dp))
+                        Text(if (token.isEmpty()) "—" else tr("ui_47", games.sumOf { it.playtime } / 60), style = MaterialTheme.typography.titleMedium)
+                    }
                 }
                 Card(Modifier.fillMaxWidth()) {
                     Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -340,7 +376,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                 games.filter { it.title.contains(search, ignoreCase = true) && (!favoritesOnly || it.favorite) }.forEach { game ->
                     val id = game.id
                     val title = game.title
-                    Card(Modifier.fillMaxWidth()) {
+                    Card(onClick = { selectedGameId = id }, modifier = Modifier.fillMaxWidth()) {
                         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(Modifier.weight(1f)) {
                                 Text((if (game.favorite) "★ " else "") + title, style = MaterialTheme.typography.titleMedium)
