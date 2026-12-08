@@ -48,4 +48,10 @@
     <string name="ui_46">%1$d juegos</string>
     <string name="ui_47">%1$d min de juego</string>
     <string name="ui_48">Inicio solicitado: %1$s</string>
+    <string name="ui_49">Buscar actualizaciones</string>
+    <string name="ui_50">Búsqueda automática</string>
+    <string name="ui_51">No hay actualizaciones</string>
+    <string name="ui_52">Error de comprobación</string>
+    <string name="ui_53">Actualización disponible</string>
+    <string name="ui_54">Abrir descarga</string>
 </resources>
