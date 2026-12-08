@@ -48,4 +48,10 @@
     <string name="ui_46">Ігор: %1$d</string>
     <string name="ui_47">Час гри: %1$d хв</string>
     <string name="ui_48">Запуск запитано: %1$s</string>
+    <string name="ui_49">Перевірити оновлення</string>
+    <string name="ui_50">Автоматична перевірка</string>
+    <string name="ui_51">Оновлень немає</string>
+    <string name="ui_52">Помилка перевірки</string>
+    <string name="ui_53">Доступне оновлення</string>
+    <string name="ui_54">Відкрити завантаження</string>
 </resources>
