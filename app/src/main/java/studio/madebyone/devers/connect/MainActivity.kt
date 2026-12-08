@@ -171,6 +171,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
         }
     }
     var operations by remember { mutableStateOf(emptyList<OperationSummary>()) }
+    var cancelTarget by remember { mutableStateOf<OperationSummary?>(null) }
     var operationsAvailable by remember { mutableStateOf(false) }
     var online by remember { mutableStateOf(false) }
     suspend fun refreshLibrary() {
@@ -212,7 +213,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                     val array = result.getJSONArray("operations")
                     operations = (0 until array.length()).map {
                         val item = array.getJSONObject(it)
-                        OperationSummary(item.getString("game_id"), item.optString("state"), item.optLong("bytes_done", -1), item.optLong("bytes_total", -1))
+                        OperationSummary(item.getString("id"), item.getString("game_id"), item.optString("state"), item.optLong("bytes_done", -1), item.optLong("bytes_total", -1))
                     }
                     operationsAvailable = true
                 } catch (e: CancellationException) { throw e }
@@ -220,6 +221,21 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                 delay(5000)
             }
         }
+    }
+    cancelTarget?.let { operation ->
+        AlertDialog(onDismissRequest = { cancelTarget = null },
+            title = { Text(tr("ui_63")) },
+            text = { Text(games.firstOrNull { it.id == operation.gameId }?.title ?: tr("ui_59")) },
+            confirmButton = { TextButton(enabled = online && !busy, onClick = {
+                cancelTarget = null
+                runRequest {
+                    require(operation.id.matches(Regex("[A-Za-z0-9_-]{1,128}")))
+                    withContext(Dispatchers.IO) {
+                        requireNotNull(client).request("/operations/" + operation.id + "/cancel", JSONObject(), token, UUID.randomUUID().toString())
+                    }
+                }
+            }) { Text(tr("ui_63")) } },
+            dismissButton = { TextButton(onClick = { cancelTarget = null }) { Text(tr("ui_64")) } })
     }
     val coverDirectory = remember(context, fingerprint) { java.io.File(context.cacheDir, "covers-" + java.security.MessageDigest.getInstance("SHA-256").digest(fingerprint.toByteArray()).joinToString("") { "%02x".format(it) }) }
     val selectedGame = games.firstOrNull { it.id == selectedGameId }
@@ -329,6 +345,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                                 LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
                                 Text("${(fraction * 100).toInt()}%")
                             } else LinearProgressIndicator(Modifier.fillMaxWidth())
+                            if (operation.state == "extracting") OutlinedButton(enabled = online && !busy, onClick = { cancelTarget = operation }) { Text(tr("ui_63")) }
                         }
                     }
                 }
@@ -477,7 +494,7 @@ private fun decodeGames(array: org.json.JSONArray): List<GameSummary> =
         GameSummary(item.getString("id"), item.getString("title"), item.optBoolean("favorite"), item.optLong("playtime_seconds"), item.optString("state", "idle"), item.optBoolean("cover_available"))
     }
 
-private data class OperationSummary(val gameId: String, val state: String, val done: Long, val total: Long)
+private data class OperationSummary(val id: String, val gameId: String, val state: String, val done: Long, val total: Long)
 
 private data class GameSummary(val id: String, val title: String, val favorite: Boolean, val playtime: Long, val state: String, val coverAvailable: Boolean)
 
