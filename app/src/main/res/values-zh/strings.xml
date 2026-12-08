@@ -58,4 +58,8 @@
     <string name="ui_56">跟随系统</string>
     <string name="ui_57">浅色</string>
     <string name="ui_58">深色</string>
+    <string name="ui_59">任务</string>
+    <string name="ui_60">没有进行中的任务</string>
+    <string name="ui_61">正在解压游戏</string>
+    <string name="ui_62">连接不可用</string>
 </resources>
