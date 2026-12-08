@@ -170,6 +170,8 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
             finally { busy = false }
         }
     }
+    var operations by remember { mutableStateOf(emptyList<OperationSummary>()) }
+    var operationsAvailable by remember { mutableStateOf(false) }
     var online by remember { mutableStateOf(false) }
     suspend fun refreshLibrary() {
         val connection = requireNotNull(client)
@@ -185,6 +187,8 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
         }
     }
     LaunchedEffect(client, token) {
+        operations = emptyList()
+        operationsAvailable = false
         online = false
         if (token.isNotEmpty() && client != null) {
             while (isActive) {
@@ -194,6 +198,26 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                     catch (e: Exception) { online = false }
                 }
                 delay(15000)
+            }
+        }
+    }
+    LaunchedEffect(client, token, online) {
+        operationsAvailable = false
+        val connection = client
+        val sessionToken = token
+        if (connection != null && sessionToken.isNotEmpty() && online) {
+            while (isActive) {
+                try {
+                    val result = withContext(Dispatchers.IO) { connection.request("/operations", token = sessionToken) }
+                    val array = result.getJSONArray("operations")
+                    operations = (0 until array.length()).map {
+                        val item = array.getJSONObject(it)
+                        OperationSummary(item.getString("game_id"), item.optString("state"), item.optLong("bytes_done", -1), item.optLong("bytes_total", -1))
+                    }
+                    operationsAvailable = true
+                } catch (e: CancellationException) { throw e }
+                catch (e: Exception) { operationsAvailable = false }
+                delay(5000)
             }
         }
     }
@@ -281,6 +305,34 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                         Column { Text(tr("ui_13"), fontWeight = FontWeight.Medium); Text(tr("ui_14"), style = MaterialTheme.typography.bodySmall) }
                     }
                 }
+                Card(onClick = { tab = "Operations" }, modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                        DeversGlyph("Library", Modifier.size(28.dp))
+                        Spacer(Modifier.width(14.dp))
+                        Text(tr("ui_59"), Modifier.weight(1f), fontWeight = FontWeight.Medium)
+                        Text(if (operationsAvailable) operations.size.toString() else "—")
+                        Spacer(Modifier.width(8.dp))
+                        Text("›")
+                    }
+                }
+            } else if (tab == "Operations") {
+                Text(tr("ui_59"), style = MaterialTheme.typography.headlineSmall)
+                if (!operationsAvailable) Text(tr("ui_62"))
+                else if (operations.isEmpty()) Text(tr("ui_60"))
+                else operations.forEach { operation ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(games.firstOrNull { it.id == operation.gameId }?.title ?: tr("ui_59"), style = MaterialTheme.typography.titleMedium)
+                            Text(if (operation.state == "extracting") tr("ui_61") else operation.state)
+                            if (operation.total > 0 && operation.done >= 0) {
+                                val fraction = (operation.done.toDouble() / operation.total).coerceIn(0.0, 1.0).toFloat()
+                                LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                                Text("${(fraction * 100).toInt()}%")
+                            } else LinearProgressIndicator(Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+                TextButton(onClick = { tab = "Home" }) { Text(tr("ui_0")) }
             } else if (tab == "Settings") {
                 Text(tr("ui_3"), style = MaterialTheme.typography.headlineSmall)
                 Card(Modifier.fillMaxWidth()) {
@@ -424,6 +476,8 @@ private fun decodeGames(array: org.json.JSONArray): List<GameSummary> =
         val item = array.getJSONObject(it)
         GameSummary(item.getString("id"), item.getString("title"), item.optBoolean("favorite"), item.optLong("playtime_seconds"), item.optString("state", "idle"), item.optBoolean("cover_available"))
     }
+
+private data class OperationSummary(val gameId: String, val state: String, val done: Long, val total: Long)
 
 private data class GameSummary(val id: String, val title: String, val favorite: Boolean, val playtime: Long, val state: String, val coverAvailable: Boolean)
 
