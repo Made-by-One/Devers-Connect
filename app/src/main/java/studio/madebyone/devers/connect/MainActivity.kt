@@ -114,6 +114,21 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
     var favoritesOnly by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    var notifications by remember { mutableStateOf(prefs.getBoolean("notifications", false)) }
+    val notificationPermission = rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
+        notifications = granted
+        prefs.edit().putBoolean("notifications", granted).apply()
+    }
+    fun notifyEvent(id: String, title: String, message: String) {
+        if (!notifications) return
+        if (android.os.Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        val manager = context.getSystemService(android.app.NotificationManager::class.java)
+        manager.createNotificationChannel(android.app.NotificationChannel("devers_events", "Devers Connect", android.app.NotificationManager.IMPORTANCE_DEFAULT))
+        val intent = android.app.PendingIntent.getActivity(context, 0, android.content.Intent(context, MainActivity::class.java), android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+        manager.notify(id.hashCode(), android.app.Notification.Builder(context, "devers_events")
+            .setSmallIcon(android.R.drawable.stat_notify_more).setContentTitle(title).setContentText(message)
+            .setContentIntent(intent).setAutoCancel(true).build())
+    }
     var autoUpdates by remember { mutableStateOf(prefs.getBoolean("auto_updates", true)) }
     var update by remember { mutableStateOf<AvailableUpdate?>(null) }
     var updateStatus by remember { mutableStateOf("") }
@@ -132,6 +147,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
     LaunchedEffect(autoUpdates) {
         if (autoUpdates) checkUpdates(false)
     }
+    LaunchedEffect(update, notifications) { update?.let { notifyEvent("update-" + it.version, tr("ui_53"), it.version) } }
     update?.let { available ->
         AlertDialog(onDismissRequest = { update = null },
             title = { Text(tr("ui_53")) },
@@ -236,6 +252,37 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                 }
             }) { Text(tr("ui_63")) } },
             dismissButton = { TextButton(onClick = { cancelTarget = null }) { Text(tr("ui_64")) } })
+    }
+    LaunchedEffect(client, token, online, notifications, effective) {
+        val connection = client
+        val sessionToken = token
+        if (connection != null && sessionToken.isNotEmpty() && online && notifications) {
+            val key = "event_seen_" + fingerprint
+            while (isActive) {
+                try {
+                    val result = withContext(Dispatchers.IO) { connection.request("/events", token = sessionToken) }
+                    val array = result.getJSONArray("events")
+                    val seen = prefs.getStringSet(key, emptySet())?.toSet() ?: emptySet()
+                    val current = mutableSetOf<String>()
+                    for (i in 0 until array.length()) {
+                        val event = array.getJSONObject(i)
+                        val id = event.getString("id")
+                        current.add(id)
+                        if (prefs.contains(key) && id !in seen) {
+                            val label = when (event.optString("state")) {
+                                "completed" -> "ui_66"
+                                "cancelled" -> "ui_67"
+                                else -> "ui_68"
+                            }
+                            notifyEvent(id, tr(label), event.optString("title"))
+                        }
+                    }
+                    prefs.edit().putStringSet(key, current).apply()
+                } catch (e: CancellationException) { throw e }
+                catch (e: Exception) { }
+                delay(5000)
+            }
+        }
     }
     val coverDirectory = remember(context, fingerprint) { java.io.File(context.cacheDir, "covers-" + java.security.MessageDigest.getInstance("SHA-256").digest(fingerprint.toByteArray()).joinToString("") { "%02x".format(it) }) }
     val selectedGame = games.firstOrNull { it.id == selectedGameId }
@@ -351,6 +398,13 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                 }
                 TextButton(onClick = { tab = "Home" }) { Text(tr("ui_0")) }
             } else if (tab == "Settings") {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(tr("ui_65"), Modifier.weight(1f))
+                    Switch(checked = notifications, onCheckedChange = { enabled ->
+                        if (enabled && android.os.Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        else { notifications = enabled; prefs.edit().putBoolean("notifications", enabled).apply() }
+                    })
+                }
                 Text(tr("ui_3"), style = MaterialTheme.typography.headlineSmall)
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(20.dp)) {
