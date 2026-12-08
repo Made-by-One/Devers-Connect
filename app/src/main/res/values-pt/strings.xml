@@ -1,0 +1,15 @@
+<resources>
+<string name="ui_0">Início</string>
+<string name="ui_1">Biblioteca</string>
+<string name="ui_2">Dispositivos</string>
+<string name="ui_3">Configurações</string>
+<string name="ui_8">Ligar computador</string>
+<string name="ui_11">Sobre</string>
+<string name="ui_15">Ler código QR</string>
+<string name="ui_25">Atualizar</string>
+<string name="ui_26">Biblioteca de jogos</string>
+<string name="ui_27">Pesquisar jogos…</string>
+<string name="ui_28">Favoritos</string>
+<string name="ui_29">Jogar</string>
+<string name="ui_33">Ligar computador</string>
+</resources>
