@@ -38,7 +38,9 @@ fun ConnectScreen() {
     var token by remember { mutableStateOf("") }
     var client by remember { mutableStateOf<ConnectClient?>(null) }
     var status by remember { mutableStateOf("Connect to your desktop on the same network.") }
-    var games by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
+    var games by remember { mutableStateOf(emptyList<GameSummary>()) }
+    var search by remember { mutableStateOf("") }
+    var favoritesOnly by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val scanner = rememberLauncherForActivityResult(ScanContract()) { result ->
@@ -116,15 +118,24 @@ fun ConnectScreen() {
                         val array = result.getJSONArray("games")
                         games = (0 until array.length()).map {
                             val item = array.getJSONObject(it)
-                            item.getString("id") to item.getString("title")
+                            GameSummary(item.getString("id"), item.getString("title"), item.optBoolean("favorite"), item.optLong("playtime_seconds"), item.optString("state", "idle"))
                         }
                         status = "Library refreshed"
                     }
                 }) { Text("Refresh library") }
-                games.forEach { (id, title) ->
+                Text("Your library", style = MaterialTheme.typography.headlineSmall)
+                OutlinedTextField(search, { search = it }, label = { Text("Search games") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                FilterChip(selected = favoritesOnly, onClick = { favoritesOnly = !favoritesOnly }, label = { Text("Favorites") })
+                Text("${games.size} games", style = MaterialTheme.typography.labelMedium)
+                games.filter { it.title.contains(search, ignoreCase = true) && (!favoritesOnly || it.favorite) }.forEach { game ->
+                    val id = game.id
+                    val title = game.title
                     Card(Modifier.fillMaxWidth()) {
                         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(title, Modifier.weight(1f))
+                            Column(Modifier.weight(1f)) {
+                                Text((if (game.favorite) "★ " else "") + title, style = MaterialTheme.typography.titleMedium)
+                                Text("${game.playtime / 60} min played · ${game.state}", style = MaterialTheme.typography.bodySmall)
+                            }
                             Button(enabled = !busy, onClick = {
                                 runRequest {
                                     require(id.matches(Regex("[A-Za-z0-9_-]{1,128}")))
@@ -143,3 +154,5 @@ fun ConnectScreen() {
         }
     }
 }
+
+private data class GameSummary(val id: String, val title: String, val favorite: Boolean, val playtime: Long, val state: String)
