@@ -54,4 +54,8 @@
     <string name="ui_52">Помилка перевірки</string>
     <string name="ui_53">Доступне оновлення</string>
     <string name="ui_54">Відкрити завантаження</string>
+    <string name="ui_55">Оформлення</string>
+    <string name="ui_56">Системна</string>
+    <string name="ui_57">Світла</string>
+    <string name="ui_58">Темна</string>
 </resources>
