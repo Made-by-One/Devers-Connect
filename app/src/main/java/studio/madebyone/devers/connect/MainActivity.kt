@@ -40,15 +40,18 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = Color.White, onPrimary = Color.Black, background = Color(0xFF101012), surface = Color(0xFF19191D), surfaceVariant = Color(0xFF242429), secondaryContainer = Color(0xFF34343A), onSecondaryContainer = Color.White), shapes = Shapes(small = RoundedCornerShape(16.dp), medium = RoundedCornerShape(24.dp), large = RoundedCornerShape(32.dp))) {
-                ConnectScreen()
+            val preferences = remember { getSharedPreferences("connect_settings", 0) }
+            var appearance by remember { mutableStateOf(preferences.getString("appearance", "dark") ?: "dark") }
+            val dark = appearance == "dark" || (appearance == "system" && androidx.compose.foundation.isSystemInDarkTheme())
+            MaterialTheme(colorScheme = if (dark) darkColorScheme(primary = Color.White, onPrimary = Color.Black, background = Color(0xFF101012), surface = Color(0xFF19191D), surfaceVariant = Color(0xFF242429), secondaryContainer = Color(0xFF34343A), onSecondaryContainer = Color.White) else lightColorScheme(primary = Color(0xFF202024), onPrimary = Color.White, background = Color(0xFFF5F5F7), surface = Color.White, surfaceVariant = Color(0xFFE9E9ED), secondaryContainer = Color(0xFFDCDCE2), onSecondaryContainer = Color(0xFF202024)), shapes = Shapes(small = RoundedCornerShape(16.dp), medium = RoundedCornerShape(24.dp), large = RoundedCornerShape(32.dp))) {
+                ConnectScreen(appearance) { appearance = it; preferences.edit().putString("appearance", it).apply() }
             }
         }
     }
 }
 
 @Composable
-fun ConnectScreen() {
+fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
     val context = LocalContext.current
     val systemConfiguration = LocalConfiguration.current
     val languages = listOf("en" to "English", "ru" to "Русский", "uk" to "Українська", "de" to "Deutsch", "fr" to "Français", "es" to "Español", "pt" to "Português", "zh" to "中文")
@@ -159,7 +162,7 @@ fun ConnectScreen() {
         }
     }
     Scaffold(bottomBar = {
-        NavigationBar(containerColor = Color(0xFF19191D), tonalElevation = 0.dp) {
+        NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
             listOf("Home" to "⌂", "Library" to "▦", "Devices" to "▣", "Settings" to "⚙").forEach { (name, glyph) ->
                 NavigationBarItem(selected = tab == name, onClick = { tab = name },
                     icon = { DeversGlyph(name, Modifier.size(24.dp)) },
@@ -170,21 +173,21 @@ fun ConnectScreen() {
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Box(Modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(Color(0xFF29292E)), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
                     DeversGlyph("Brand", Modifier.size(26.dp))
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Devers Connect", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                    Text(tr("ui_4"), style = MaterialTheme.typography.labelSmall, color = Color(0xFF99999F))
+                    Text(tr("ui_4"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 DeversGlyph("Devices", Modifier.size(22.dp))
             }
             AnimatedVisibility(visible = tab != "Home" || busy) {
-                Text(if (status == "ui_48") tr(status, launchTitle) else tr(status), style = MaterialTheme.typography.bodySmall, color = Color(0xFFB4B4BC))
+                Text(if (status == "ui_48") tr(status, launchTitle) else tr(status), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (tab == "Home") {
-                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Brush.linearGradient(listOf(Color(0xFF303036), Color(0xFF19191D)))).border(1.dp, Color(0xFF38383E), RoundedCornerShape(32.dp))) {
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface))).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(32.dp))) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         DeversGlyph("Devices", Modifier.size(52.dp))
                         Text(tr("ui_5"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
@@ -220,6 +223,19 @@ fun ConnectScreen() {
                         Button(enabled = !checking, onClick = { scope.launch { checkUpdates(true) } }) { Text(tr("ui_49")) }
                         if (checking) LinearProgressIndicator(Modifier.fillMaxWidth())
                         if (updateStatus.isNotEmpty()) Text(tr(updateStatus))
+                    }
+                }
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(tr("ui_55"), fontWeight = FontWeight.SemiBold)
+                        listOf("system" to "ui_56", "light" to "ui_57", "dark" to "ui_58").forEach { (mode, key) ->
+                            TextButton(onClick = { onAppearance(mode) }, modifier = Modifier.fillMaxWidth()) {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(tr(key), Modifier.weight(1f))
+                                    RadioButton(selected = appearance == mode, onClick = null)
+                                }
+                            }
+                        }
                     }
                 }
                 Card(onClick = { languageDialog = true }, modifier = Modifier.fillMaxWidth()) {
