@@ -62,4 +62,6 @@
     <string name="ui_60">Немає активних операцій</string>
     <string name="ui_61">Розпакування гри</string>
     <string name="ui_62">Немає зв’язку з комп’ютером</string>
+    <string name="ui_63">Скасувати операцію</string>
+    <string name="ui_64">Назад</string>
 </resources>
