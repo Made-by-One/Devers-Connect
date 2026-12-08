@@ -54,4 +54,8 @@
     <string name="ui_52">Échec de la recherche</string>
     <string name="ui_53">Mise à jour disponible</string>
     <string name="ui_54">Ouvrir le téléchargement</string>
+    <string name="ui_55">Apparence</string>
+    <string name="ui_56">Système</string>
+    <string name="ui_57">Clair</string>
+    <string name="ui_58">Sombre</string>
 </resources>
