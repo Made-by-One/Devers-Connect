@@ -6,6 +6,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import java.util.Locale
 import androidx.compose.animation.*
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.Alignment
@@ -194,6 +197,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
             }
         }
     }
+    val coverDirectory = remember(context, fingerprint) { java.io.File(context.cacheDir, "covers-" + java.security.MessageDigest.getInstance("SHA-256").digest(fingerprint.toByteArray()).joinToString("") { "%02x".format(it) }) }
     val selectedGame = games.firstOrNull { it.id == selectedGameId }
     selectedGame?.let { game ->
         AlertDialog(
@@ -201,7 +205,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
             title = { Text(game.title) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    DeversGlyph("Library", Modifier.size(48.dp))
+                    GameCover(game, coverDirectory, client, token, online, Modifier.fillMaxWidth().height(180.dp))
                     Text(tr("ui_47", game.playtime / 60))
                     if (game.favorite) Text("★ " + tr("ui_28"))
                     Text(tr(if (online) "ui_39" else "ui_37"))
@@ -378,6 +382,8 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                     val title = game.title
                     Card(onClick = { selectedGameId = id }, modifier = Modifier.fillMaxWidth()) {
                         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            GameCover(game, coverDirectory, client, token, online, Modifier.size(64.dp, 88.dp))
+                            Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text((if (game.favorite) "★ " else "") + title, style = MaterialTheme.typography.titleMedium)
                                 Text(tr("ui_47", game.playtime / 60), style = MaterialTheme.typography.bodySmall)
@@ -401,7 +407,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                 TextButton(enabled = !busy, onClick = {
                     runRequest {
                         withContext(Dispatchers.IO) { requireNotNull(client).request("/devices/self/revoke", JSONObject(), token = token) }
-                        vault.clear(); prefs.edit().remove("library_owner").remove("library_cache").apply(); token = ""; client = null; games = emptyList(); status = "ui_42"
+                        vault.clear(); coverDirectory.deleteRecursively(); prefs.edit().remove("library_owner").remove("library_cache").apply(); token = ""; client = null; games = emptyList(); status = "ui_42"
                     }
                 }) { Text(tr("ui_31")) }
             } else {
@@ -416,10 +422,10 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
 private fun decodeGames(array: org.json.JSONArray): List<GameSummary> =
     (0 until array.length()).map {
         val item = array.getJSONObject(it)
-        GameSummary(item.getString("id"), item.getString("title"), item.optBoolean("favorite"), item.optLong("playtime_seconds"), item.optString("state", "idle"))
+        GameSummary(item.getString("id"), item.getString("title"), item.optBoolean("favorite"), item.optLong("playtime_seconds"), item.optString("state", "idle"), item.optBoolean("cover_available"))
     }
 
-private data class GameSummary(val id: String, val title: String, val favorite: Boolean, val playtime: Long, val state: String)
+private data class GameSummary(val id: String, val title: String, val favorite: Boolean, val playtime: Long, val state: String, val coverAvailable: Boolean)
 
 @Composable
 private fun StatTile(label: String, value: String, glyph: String, modifier: Modifier) {
@@ -453,5 +459,37 @@ private fun DeversGlyph(name: String, modifier: Modifier = Modifier) {
             "Heart" -> { val p=Path().apply { moveTo(12*u,21*u); cubicTo(0f,13*u,1*u,3*u,7*u,4*u); cubicTo(10*u,4*u,12*u,7*u,12*u,7*u); cubicTo(12*u,7*u,14*u,4*u,17*u,4*u); cubicTo(23*u,3*u,24*u,13*u,12*u,21*u) }; drawPath(p,ink,style=Stroke(1.7f*u)) }
             else -> { val p=Path().apply { moveTo(12*u,1*u); quadraticBezierTo(14*u,10*u,23*u,12*u); quadraticBezierTo(14*u,14*u,12*u,23*u); quadraticBezierTo(10*u,14*u,1*u,12*u); quadraticBezierTo(10*u,10*u,12*u,1*u); close() }; drawPath(p,ink) }
         }
+    }
+}
+
+@Composable
+private fun GameCover(game: GameSummary, directory: java.io.File, client: ConnectClient?, token: String, online: Boolean, modifier: Modifier) {
+    val bitmap by produceState<android.graphics.Bitmap?>(null, game.id, directory, online, token) {
+        value = withContext(Dispatchers.IO) {
+            if (!game.id.matches(Regex("[A-Za-z0-9_-]{1,128}"))) return@withContext null
+            val file = java.io.File(directory, game.id + ".jpg")
+            fun decode(): android.graphics.Bitmap? = if (file.isFile && file.length() <= 262144) android.graphics.BitmapFactory.decodeFile(file.path) else null
+            decode() ?: if (online && game.coverAvailable && client != null && token.isNotEmpty()) {
+                try {
+                    val response = client.request("/games/" + game.id + "/cover", token = token)
+                    val encoded = response.getString("data")
+                    require(encoded.length <= 350000 && response.getString("mime") == "image/jpeg")
+                    val bytes = android.util.Base64.decode(encoded, android.util.Base64.DEFAULT)
+                    require(bytes.size <= 262144)
+                    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                    require(bounds.outWidth in 1..480 && bounds.outHeight in 1..480)
+                    val image = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    if (image != null) { directory.mkdirs(); file.writeBytes(bytes) }
+                    image
+                } catch (e: CancellationException) { throw e }
+                catch (e: Exception) { null }
+            } else null
+        }
+    }
+    Box(modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+        val image = bitmap
+        if (image != null) Image(image.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        else DeversGlyph("Library", Modifier.size(30.dp))
     }
 }
