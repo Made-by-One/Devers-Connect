@@ -58,4 +58,8 @@
     <string name="ui_56">Системная</string>
     <string name="ui_57">Светлая</string>
     <string name="ui_58">Тёмная</string>
+    <string name="ui_59">Операции</string>
+    <string name="ui_60">Нет активных операций</string>
+    <string name="ui_61">Распаковка игры</string>
+    <string name="ui_62">Нет связи с компьютером</string>
 </resources>
