@@ -161,6 +161,35 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
             finally { busy = false }
         }
     }
+    var online by remember { mutableStateOf(false) }
+    suspend fun refreshLibrary() {
+        val connection = requireNotNull(client)
+        val sessionToken = token
+                        val result = withContext(Dispatchers.IO) { connection.request("/games", token = sessionToken) }
+                        val array = result.getJSONArray("games")
+                        val loaded = (0 until array.length()).map {
+                            val item = array.getJSONObject(it)
+                            GameSummary(item.getString("id"), item.getString("title"), item.optBoolean("favorite"), item.optLong("playtime_seconds"), item.optString("state", "idle"))
+                        }
+
+        if (client === connection && token == sessionToken) {
+            games = loaded
+            online = true
+        }
+    }
+    LaunchedEffect(client, token) {
+        online = false
+        if (token.isNotEmpty() && client != null) {
+            while (isActive) {
+                if (!busy) {
+                    try { refreshLibrary() }
+                    catch (e: CancellationException) { throw e }
+                    catch (e: Exception) { online = false }
+                }
+                delay(15000)
+            }
+        }
+    }
     Scaffold(bottomBar = {
         NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
             listOf("Home" to "⌂", "Library" to "▦", "Devices" to "▣", "Settings" to "⚙").forEach { (name, glyph) ->
@@ -191,7 +220,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         DeversGlyph("Devices", Modifier.size(52.dp))
                         Text(tr("ui_5"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-                        Text(if (token.isEmpty()) tr("ui_6") else tr("ui_7"))
+                        Text(if (token.isEmpty()) tr("ui_6") else if (online) tr("ui_39") else tr("ui_37"))
                         Button(onClick = { tab = if (token.isEmpty()) "Devices" else "Library" }, modifier = Modifier.fillMaxWidth()) {
                             Text(if (token.isEmpty()) tr("ui_8") else tr("ui_9"))
                         }
@@ -297,12 +326,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
             } else if (tab == "Library" && token.isNotEmpty()) {
                 Button(enabled = !busy, onClick = {
                     runRequest {
-                        val result = withContext(Dispatchers.IO) { requireNotNull(client).request("/games", token = token) }
-                        val array = result.getJSONArray("games")
-                        games = (0 until array.length()).map {
-                            val item = array.getJSONObject(it)
-                            GameSummary(item.getString("id"), item.getString("title"), item.optBoolean("favorite"), item.optLong("playtime_seconds"), item.optString("state", "idle"))
-                        }
+                        refreshLibrary()
                         status = "ui_41"
                     }
                 }) { Text(tr("ui_25")) }
@@ -319,7 +343,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                                 Text((if (game.favorite) "★ " else "") + title, style = MaterialTheme.typography.titleMedium)
                                 Text(tr("ui_47", game.playtime / 60), style = MaterialTheme.typography.bodySmall)
                             }
-                            Button(enabled = !busy, onClick = {
+                            Button(enabled = !busy && online, onClick = {
                                 runRequest {
                                     require(id.matches(Regex("[A-Za-z0-9_-]{1,128}")))
                                     withContext(Dispatchers.IO) {
