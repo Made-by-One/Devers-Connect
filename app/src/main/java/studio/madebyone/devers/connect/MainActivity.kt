@@ -100,6 +100,33 @@ fun ConnectScreen() {
     var favoritesOnly by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    var autoUpdates by remember { mutableStateOf(prefs.getBoolean("auto_updates", true)) }
+    var update by remember { mutableStateOf<AvailableUpdate?>(null) }
+    var updateStatus by remember { mutableStateOf("") }
+    var checking by remember { mutableStateOf(false) }
+    suspend fun checkUpdates(manual: Boolean) {
+        if (checking) return
+        checking = true
+        try {
+            val current = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0.0.0"
+            update = withContext(Dispatchers.IO) { UpdateChecker.check(current) }
+            updateStatus = if (update != null) "ui_53" else if (manual) "ui_51" else ""
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) { if (manual) updateStatus = "ui_52" }
+        finally { checking = false }
+    }
+    LaunchedEffect(autoUpdates) {
+        if (autoUpdates) checkUpdates(false)
+    }
+    update?.let { available ->
+        AlertDialog(onDismissRequest = { update = null },
+            title = { Text(tr("ui_53")) },
+            text = { Text(available.version) },
+            confirmButton = { TextButton(onClick = {
+                context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(available.page)))
+                update = null
+            }) { Text(tr("ui_54")) } })
+    }
     val scanner = rememberLauncherForActivityResult(ScanContract()) { result ->
         result.contents?.let { raw ->
             try {
@@ -179,6 +206,20 @@ fun ConnectScreen() {
                 }
             } else if (tab == "Settings") {
                 Text(tr("ui_3"), style = MaterialTheme.typography.headlineSmall)
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(20.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(tr("ui_50"), Modifier.weight(1f))
+                            Switch(checked = autoUpdates, onCheckedChange = {
+                                autoUpdates = it
+                                prefs.edit().putBoolean("auto_updates", it).apply()
+                            })
+                        }
+                        Button(enabled = !checking, onClick = { scope.launch { checkUpdates(true) } }) { Text(tr("ui_49")) }
+                        if (checking) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        if (updateStatus.isNotEmpty()) Text(tr(updateStatus))
+                    }
+                }
                 Card(onClick = { languageDialog = true }, modifier = Modifier.fillMaxWidth()) {
                     Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                         DeversGlyph("Settings", Modifier.size(26.dp))
