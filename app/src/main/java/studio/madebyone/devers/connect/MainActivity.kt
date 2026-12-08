@@ -1,6 +1,9 @@
 package studio.madebyone.devers.connect
 
 import android.os.Bundle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -38,6 +41,24 @@ fun ConnectScreen() {
     var games by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val scanner = rememberLauncherForActivityResult(ScanContract()) { result ->
+        result.contents?.let { raw ->
+            try {
+                require(raw.length <= 2048)
+                val qr = JSONObject(raw)
+                require(qr.getInt("version") == 1)
+                val address = qr.getString("origin")
+                val pin = qr.getString("fingerprint")
+                val code = qr.getString("secret")
+                ConnectClient(address, pin)
+                require(code.length in 16..128)
+                origin = address
+                fingerprint = pin
+                secret = code
+                status = "QR scanned. Tap Pair device and approve on the desktop."
+            } catch (e: Exception) { status = "Invalid Devers pairing QR." }
+        }
+    }
     fun runRequest(action: suspend () -> Unit) {
         if (busy) return
         busy = true
@@ -55,6 +76,9 @@ fun ConnectScreen() {
             Text("Development preview", style = MaterialTheme.typography.labelMedium)
             Text(status)
             if (token.isEmpty()) {
+                Button(enabled = !busy && polling.isEmpty(), onClick = {
+                    scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Scan Devers Connect QR").setBeepEnabled(false))
+                }) { Text("Scan QR code") }
                 OutlinedTextField(origin, { origin = it }, label = { Text("HTTPS address") }, singleLine = true, enabled = !busy && polling.isEmpty())
                 OutlinedTextField(fingerprint, { fingerprint = it }, label = { Text("SHA-256 certificate fingerprint") }, enabled = !busy && polling.isEmpty())
                 Text("Compare the fingerprint with the desktop before pairing.")
