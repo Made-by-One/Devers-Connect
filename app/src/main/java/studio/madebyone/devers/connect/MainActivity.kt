@@ -147,7 +147,14 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
     LaunchedEffect(autoUpdates) {
         if (autoUpdates) checkUpdates(false)
     }
-    LaunchedEffect(update, notifications) { update?.let { notifyEvent("update-" + it.version, tr("ui_53"), it.version) } }
+    LaunchedEffect(update, notifications) {
+        update?.let {
+            if (notifications && prefs.getString("notified_update", "") != it.version) {
+                notifyEvent("update-" + it.version, tr("ui_53"), it.version)
+                prefs.edit().putString("notified_update", it.version).apply()
+            }
+        }
+    }
     update?.let { available ->
         AlertDialog(onDismissRequest = { update = null },
             title = { Text(tr("ui_53")) },
@@ -402,7 +409,11 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                     Text(tr("ui_65"), Modifier.weight(1f))
                     Switch(checked = notifications, onCheckedChange = { enabled ->
                         if (enabled && android.os.Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                        else { notifications = enabled; prefs.edit().putBoolean("notifications", enabled).apply() }
+                        else {
+                            notifications = enabled
+                            prefs.edit().putBoolean("notifications", enabled).apply()
+                            if (!enabled) context.getSystemService(android.app.NotificationManager::class.java).cancelAll()
+                        }
                     })
                 }
                 Text(tr("ui_3"), style = MaterialTheme.typography.headlineSmall)
