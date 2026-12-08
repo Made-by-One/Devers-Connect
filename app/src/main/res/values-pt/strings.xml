@@ -64,4 +64,8 @@
     <string name="ui_62">Conexão indisponível</string>
     <string name="ui_63">Cancelar operação</string>
     <string name="ui_64">Voltar</string>
+    <string name="ui_65">Notificações</string>
+    <string name="ui_66">Extração concluída</string>
+    <string name="ui_67">Extração cancelada</string>
+    <string name="ui_68">Falha na extração</string>
 </resources>
