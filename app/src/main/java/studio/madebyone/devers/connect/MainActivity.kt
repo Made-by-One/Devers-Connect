@@ -317,7 +317,12 @@ fun ConnectScreen() {
             } else if (tab == "Devices") {
                 Text(tr("ui_30"), style = MaterialTheme.typography.headlineSmall)
                 Text(origin)
-                TextButton(enabled = !busy, onClick = { token = ""; client = null; games = emptyList(); status = "ui_42" }) { Text(tr("ui_31")) }
+                TextButton(enabled = !busy, onClick = {
+                    runRequest {
+                        withContext(Dispatchers.IO) { requireNotNull(client).request("/devices/self/revoke", JSONObject(), token = token) }
+                        token = ""; client = null; games = emptyList(); status = "ui_42"
+                    }
+                }) { Text(tr("ui_31")) }
             } else {
                 Text(tr("ui_32"))
                 Button(onClick = { tab = "Devices" }) { Text(tr("ui_33")) }
