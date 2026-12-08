@@ -43,4 +43,9 @@
     <string name="ui_41">Библиотека обновлена</string>
     <string name="ui_42">Локально отключено</string>
     <string name="ui_43">Сканируй QR-код Devers Connect</string>
+    <string name="ui_44">Язык</string>
+    <string name="ui_45">Язык системы</string>
+    <string name="ui_46">Игр: %1$d</string>
+    <string name="ui_47">Время игры: %1$d мин</string>
+    <string name="ui_48">Запуск запрошен: %1$s</string>
 </resources>
