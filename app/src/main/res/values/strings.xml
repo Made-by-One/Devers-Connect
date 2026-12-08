@@ -54,4 +54,8 @@
     <string name="ui_52">Update check failed</string>
     <string name="ui_53">Update available</string>
     <string name="ui_54">Open download</string>
+    <string name="ui_55">Appearance</string>
+    <string name="ui_56">System</string>
+    <string name="ui_57">Light</string>
+    <string name="ui_58">Dark</string>
 </resources>
