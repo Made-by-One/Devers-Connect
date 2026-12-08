@@ -1,0 +1,27 @@
+# Devers Connect API v1 — draft
+
+Status: development contract, not a released protocol.
+
+## Transport and trust
+HTTPS only. Each desktop installation has its own persistent TLS key and certificate. Pairing QR contains the HTTPS origin, SHA-256 certificate fingerprint and a random single-use 128-bit pairing secret (expires after 120 seconds). The client verifies the fingerprint before transmitting any secret; no trust-all TLS mode. Manual pairing requires independently comparing the fingerprint on both screens. The desktop user explicitly approves the pending device. Store only hashes of random 256-bit bearer tokens on the server, and store client tokens using Android Keystore-backed encryption. Revocation invalidates all subsequent requests and event connections. Never log secrets. Server disabled by default; bind only to a user-selected LAN interface, no automatic port forwarding. Discovery via _devers-connect._tcp.local is untrusted metadata only.
+
+## Contract
+JSON UTF-8; base /api/v1. All routes except info and pairing require Authorization: Bearer <token>. Info exposes only product, api_version, instance_id and capabilities. Pairing is rate limited; pending approval returns 202 and an opaque polling secret. Polling exchanges that secret once for a token after approval. Errors use {"error":{"code":"...","message":"..."}}. IDs are opaque, never filesystem paths. No arbitrary commands, arguments or paths accepted. Desktop UI owns game launch and cancellation; network threads must dispatch to the Qt main thread and revalidate state there.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | /info | Product and capability discovery |
+| POST | /pair | Request pairing: secret, device_name |
+| POST | /pair/status | Poll using polling_secret |
+| GET | /games | Registered game summaries |
+| GET | /games/{id} | Game details |
+| GET | /games/{id}/cover | Bounded image response |
+| POST | /games/{id}/launch | Request launch; 202 with operation_id |
+| GET | /operations | Current operations |
+| POST | /operations/{id}/cancel | Request cancellation |
+| GET | /events | WebSocket, authenticated before upgrade |
+
+Game summary: id, title, favorite, playtime_seconds, state, cover_available. Operation: id, game_id, state, bytes_done, bytes_total, error_code (nullable). States: queued, extracting, launching, running, cancelling, cancelled, completed, failed. Events carry type, sequence and payload; reconnect by refreshing snapshots. Mutations use Idempotency-Key and reject conflicting requests with 409. Unknown IDs return 404. Device listing and revocation are desktop-local administrative actions, not available to ordinary paired clients.
+
+## Release gates
+Contract tests, expired/replayed pairing, revocation, TLS pin mismatch, duplicate launch, Qt thread dispatch, cancellation, firewall and LAN isolation, real Android-to-PC smoke test. Android APK signed with a persistent release key; no debug APK presented as stable. Launcher Windows/Linux/macOS packages must pass tests and packaged smoke checks. No release until gates pass. Version API independently of product versions.
