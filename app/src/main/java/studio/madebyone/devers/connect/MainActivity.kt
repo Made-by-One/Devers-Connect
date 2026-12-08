@@ -1,6 +1,19 @@
 package studio.madebyone.devers.connect
 
 import android.os.Bundle
+import androidx.compose.animation.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
 import androidx.activity.compose.rememberLauncherForActivityResult
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
@@ -24,7 +37,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = Color.White, onPrimary = Color.Black), shapes = Shapes(small = RoundedCornerShape(16.dp), medium = RoundedCornerShape(24.dp), large = RoundedCornerShape(32.dp))) {
+            MaterialTheme(colorScheme = darkColorScheme(primary = Color.White, onPrimary = Color.Black, background = Color(0xFF101012), surface = Color(0xFF19191D), surfaceVariant = Color(0xFF242429), secondaryContainer = Color(0xFF34343A), onSecondaryContainer = Color.White), shapes = Shapes(small = RoundedCornerShape(16.dp), medium = RoundedCornerShape(24.dp), large = RoundedCornerShape(32.dp))) {
                 ConnectScreen()
             }
         }
@@ -82,23 +95,35 @@ fun ConnectScreen() {
         }
     }
     Scaffold(bottomBar = {
-        NavigationBar {
+        NavigationBar(containerColor = Color(0xFF19191D), tonalElevation = 0.dp) {
             listOf("Home" to "⌂", "Library" to "▦", "Devices" to "▣", "Settings" to "⚙").forEach { (name, glyph) ->
                 NavigationBarItem(selected = tab == name, onClick = { tab = name },
-                    icon = { Text(glyph, style = MaterialTheme.typography.titleLarge) },
+                    icon = { DeversGlyph(name, Modifier.size(24.dp)) },
                     label = { Text(tr(when(name) { "Home" -> "ui_0"; "Library" -> "ui_1"; "Devices" -> "ui_2"; else -> "ui_3" })) })
             }
         }
     }) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("✦ Devers Connect", style = MaterialTheme.typography.headlineMedium)
-            Text(tr("ui_4"), style = MaterialTheme.typography.labelMedium)
-            Text(status)
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(Color(0xFF29292E)), contentAlignment = Alignment.Center) {
+                    DeversGlyph("Brand", Modifier.size(26.dp))
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Devers Connect", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    Text(tr("ui_4"), style = MaterialTheme.typography.labelSmall, color = Color(0xFF99999F))
+                }
+                DeversGlyph("Devices", Modifier.size(22.dp))
+            }
+            AnimatedVisibility(visible = tab != "Home" || busy) {
+                Text(status, style = MaterialTheme.typography.bodySmall, color = Color(0xFFB4B4BC))
+            }
             if (tab == "Home") {
-                ElevatedCard(Modifier.fillMaxWidth()) {
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Brush.linearGradient(listOf(Color(0xFF303036), Color(0xFF19191D)))).border(1.dp, Color(0xFF38383E), RoundedCornerShape(32.dp))) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(tr("ui_5"), style = MaterialTheme.typography.headlineSmall)
+                        DeversGlyph("Devices", Modifier.size(52.dp))
+                        Text(tr("ui_5"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
                         Text(if (token.isEmpty()) tr("ui_6") else tr("ui_7"))
                         Button(onClick = { tab = if (token.isEmpty()) "Devices" else "Library" }, modifier = Modifier.fillMaxWidth()) {
                             Text(if (token.isEmpty()) tr("ui_8") else tr("ui_9"))
@@ -106,7 +131,17 @@ fun ConnectScreen() {
                     }
                 }
                 Text(tr("ui_10"), style = MaterialTheme.typography.titleLarge)
-                Text("${games.size} loaded games · ${games.count { it.favorite }} favorites")
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StatTile(tr("ui_1"), if (token.isEmpty()) "—" else games.size.toString(), "Library", Modifier.weight(1f))
+                    StatTile(tr("ui_28"), if (token.isEmpty()) "—" else games.count { it.favorite }.toString(), "Heart", Modifier.weight(1f))
+                }
+                Card(Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                        DeversGlyph("Shield", Modifier.size(30.dp))
+                        Spacer(Modifier.width(14.dp))
+                        Column { Text(tr("ui_13"), fontWeight = FontWeight.Medium); Text(tr("ui_14"), style = MaterialTheme.typography.bodySmall) }
+                    }
+                }
             } else if (tab == "Settings") {
                 Text(tr("ui_11"), style = MaterialTheme.typography.headlineSmall)
                 Text(tr("ui_12"))
@@ -200,3 +235,38 @@ fun ConnectScreen() {
 }
 
 private data class GameSummary(val id: String, val title: String, val favorite: Boolean, val playtime: Long, val state: String)
+
+@Composable
+private fun StatTile(label: String, value: String, glyph: String, modifier: Modifier) {
+    Card(modifier, shape = RoundedCornerShape(26.dp)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            DeversGlyph(glyph, Modifier.size(24.dp))
+            Text(value, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold)
+            Text(label, style = MaterialTheme.typography.labelMedium)
+        }
+    }
+}
+
+@Composable
+private fun DeversGlyph(name: String, modifier: Modifier = Modifier) {
+    val ink = LocalContentColor.current
+    Canvas(modifier) {
+        val u = size.minDimension / 24f
+        fun line(x: Float,y: Float,a: Float,b: Float) = drawLine(ink, Offset(x*u,y*u), Offset(a*u,b*u), 1.7f*u, StrokeCap.Round)
+        fun path(vararg points: Pair<Float,Float>, closed: Boolean = false) {
+            val p = Path()
+            points.forEachIndexed { i, q -> if(i==0) p.moveTo(q.first*u,q.second*u) else p.lineTo(q.first*u,q.second*u) }
+            if(closed) p.close()
+            drawPath(p, ink, style=Stroke(1.7f*u, cap=StrokeCap.Round))
+        }
+        when(name) {
+            "Home" -> path(3f to 11f,12f to 3f,21f to 11f,19f to 11f,19f to 21f,5f to 21f,5f to 11f,closed=true)
+            "Library" -> { for(x in listOf(4f,10f,16f)) drawRoundRect(ink,Offset(x*u,4*u),Size(4*u,16*u),androidx.compose.ui.geometry.CornerRadius(u),style=Stroke(1.5f*u)) }
+            "Devices" -> { drawRoundRect(ink,Offset(2*u,3*u),Size(20*u,14*u),androidx.compose.ui.geometry.CornerRadius(2*u),style=Stroke(1.7f*u)); line(12f,17f,12f,21f); line(7f,21f,17f,21f) }
+            "Settings" -> { drawCircle(ink,7*u,Offset(12*u,12*u),style=Stroke(1.7f*u)); drawCircle(ink,2.5f*u,Offset(12*u,12*u),style=Stroke(1.7f*u)); for(i in 0..7){ val a=i*Math.PI/4; line((12+7*kotlin.math.cos(a)).toFloat(),(12+7*kotlin.math.sin(a)).toFloat(),(12+10*kotlin.math.cos(a)).toFloat(),(12+10*kotlin.math.sin(a)).toFloat()) } }
+            "Shield" -> { path(12f to 2f,21f to 6f,19f to 16f,12f to 22f,5f to 16f,3f to 6f,closed=true); path(8f to 12f,11f to 15f,16f to 9f) }
+            "Heart" -> { val p=Path().apply { moveTo(12*u,21*u); cubicTo(0f,13*u,1*u,3*u,7*u,4*u); cubicTo(10*u,4*u,12*u,7*u,12*u,7*u); cubicTo(12*u,7*u,14*u,4*u,17*u,4*u); cubicTo(23*u,3*u,24*u,13*u,12*u,21*u) }; drawPath(p,ink,style=Stroke(1.7f*u)) }
+            else -> { val p=Path().apply { moveTo(12*u,1*u); quadraticBezierTo(14*u,10*u,23*u,12*u); quadraticBezierTo(14*u,14*u,12*u,23*u); quadraticBezierTo(10*u,14*u,1*u,12*u); quadraticBezierTo(10*u,10*u,12*u,1*u); close() }; drawPath(p,ink) }
+        }
+    }
+}
