@@ -54,4 +54,8 @@
     <string name="ui_52">Error de comprobación</string>
     <string name="ui_53">Actualización disponible</string>
     <string name="ui_54">Abrir descarga</string>
+    <string name="ui_55">Apariencia</string>
+    <string name="ui_56">Sistema</string>
+    <string name="ui_57">Claro</string>
+    <string name="ui_58">Oscuro</string>
 </resources>
