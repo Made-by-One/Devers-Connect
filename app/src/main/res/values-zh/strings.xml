@@ -1,0 +1,15 @@
+<resources>
+<string name="ui_0">主页</string>
+<string name="ui_1">游戏库</string>
+<string name="ui_2">设备</string>
+<string name="ui_3">设置</string>
+<string name="ui_8">连接电脑</string>
+<string name="ui_11">关于</string>
+<string name="ui_15">扫描二维码</string>
+<string name="ui_25">刷新</string>
+<string name="ui_26">游戏库</string>
+<string name="ui_27">搜索游戏…</string>
+<string name="ui_28">收藏</string>
+<string name="ui_29">开始</string>
+<string name="ui_33">连接电脑</string>
+</resources>
