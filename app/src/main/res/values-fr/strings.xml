@@ -58,4 +58,8 @@
     <string name="ui_56">Système</string>
     <string name="ui_57">Clair</string>
     <string name="ui_58">Sombre</string>
+    <string name="ui_59">Opérations</string>
+    <string name="ui_60">Aucune opération active</string>
+    <string name="ui_61">Extraction du jeu</string>
+    <string name="ui_62">Connexion indisponible</string>
 </resources>
