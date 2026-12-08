@@ -62,4 +62,6 @@
     <string name="ui_60">No hay operaciones activas</string>
     <string name="ui_61">Extrayendo juego</string>
     <string name="ui_62">Conexión no disponible</string>
+    <string name="ui_63">Cancelar operación</string>
+    <string name="ui_64">Volver</string>
 </resources>
