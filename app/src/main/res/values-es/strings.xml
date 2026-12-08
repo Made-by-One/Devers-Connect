@@ -43,4 +43,9 @@
     <string name="ui_41">Biblioteca actualizada</string>
     <string name="ui_42">Desconectado localmente</string>
     <string name="ui_43">Escanear QR de Devers Connect</string>
+    <string name="ui_44">Idioma</string>
+    <string name="ui_45">Idioma del sistema</string>
+    <string name="ui_46">%1$d juegos</string>
+    <string name="ui_47">%1$d min de juego</string>
+    <string name="ui_48">Inicio solicitado: %1$s</string>
 </resources>
