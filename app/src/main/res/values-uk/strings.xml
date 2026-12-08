@@ -1,0 +1,15 @@
+<resources>
+<string name="ui_0">Головна</string>
+<string name="ui_1">Бібліотека</string>
+<string name="ui_2">Пристрої</string>
+<string name="ui_3">Налаштування</string>
+<string name="ui_8">Підключити комп’ютер</string>
+<string name="ui_11">Про програму</string>
+<string name="ui_15">Сканувати QR-код</string>
+<string name="ui_25">Оновити</string>
+<string name="ui_26">Бібліотека ігор</string>
+<string name="ui_27">Пошук ігор…</string>
+<string name="ui_28">Обране</string>
+<string name="ui_29">Запустити</string>
+<string name="ui_33">Підключити комп’ютер</string>
+</resources>
