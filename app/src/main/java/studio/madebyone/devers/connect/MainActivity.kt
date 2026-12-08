@@ -100,7 +100,12 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
     var client by remember { mutableStateOf<ConnectClient?>(if (restored != null) ConnectClient(origin, fingerprint) else null) }
     var status by remember { mutableStateOf("ui_34") }
     var launchTitle by remember { mutableStateOf("") }
-    var games by remember { mutableStateOf(emptyList<GameSummary>()) }
+    var games by remember {
+        mutableStateOf(if (restored != null && token.isNotEmpty() &&
+            prefs.getString("library_owner", "") == fingerprint)
+            runCatching { decodeGames(org.json.JSONArray(prefs.getString("library_cache", "[]"))) }.getOrDefault(emptyList())
+        else emptyList())
+    }
     var search by remember { mutableStateOf("") }
     var favoritesOnly by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -167,13 +172,11 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
         val sessionToken = token
                         val result = withContext(Dispatchers.IO) { connection.request("/games", token = sessionToken) }
                         val array = result.getJSONArray("games")
-                        val loaded = (0 until array.length()).map {
-                            val item = array.getJSONObject(it)
-                            GameSummary(item.getString("id"), item.getString("title"), item.optBoolean("favorite"), item.optLong("playtime_seconds"), item.optString("state", "idle"))
-                        }
+        val loaded = decodeGames(array)
 
         if (client === connection && token == sessionToken) {
             games = loaded
+            prefs.edit().putString("library_owner", fingerprint).putString("library_cache", array.toString()).apply()
             online = true
         }
     }
@@ -362,7 +365,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                 TextButton(enabled = !busy, onClick = {
                     runRequest {
                         withContext(Dispatchers.IO) { requireNotNull(client).request("/devices/self/revoke", JSONObject(), token = token) }
-                        vault.clear(); token = ""; client = null; games = emptyList(); status = "ui_42"
+                        vault.clear(); prefs.edit().remove("library_owner").remove("library_cache").apply(); token = ""; client = null; games = emptyList(); status = "ui_42"
                     }
                 }) { Text(tr("ui_31")) }
             } else {
@@ -373,6 +376,12 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
         }
     }
 }
+
+private fun decodeGames(array: org.json.JSONArray): List<GameSummary> =
+    (0 until array.length()).map {
+        val item = array.getJSONObject(it)
+        GameSummary(item.getString("id"), item.getString("title"), item.optBoolean("favorite"), item.optLong("playtime_seconds"), item.optString("state", "idle"))
+    }
 
 private data class GameSummary(val id: String, val title: String, val favorite: Boolean, val playtime: Long, val state: String)
 
