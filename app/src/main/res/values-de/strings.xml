@@ -54,4 +54,8 @@
     <string name="ui_52">Updatesuche fehlgeschlagen</string>
     <string name="ui_53">Update verfügbar</string>
     <string name="ui_54">Download öffnen</string>
+    <string name="ui_55">Darstellung</string>
+    <string name="ui_56">System</string>
+    <string name="ui_57">Hell</string>
+    <string name="ui_58">Dunkel</string>
 </resources>
