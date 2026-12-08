@@ -1,0 +1,121 @@
+package studio.madebyone.devers.connect
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.*
+import org.json.JSONObject
+import java.util.UUID
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            MaterialTheme(colorScheme = darkColorScheme(primary = Color.White, onPrimary = Color.Black)) {
+                ConnectScreen()
+            }
+        }
+    }
+}
+
+@Composable
+fun ConnectScreen() {
+    var origin by remember { mutableStateOf("") }
+    var fingerprint by remember { mutableStateOf("") }
+    var secret by remember { mutableStateOf("") }
+    var polling by remember { mutableStateOf("") }
+    var token by remember { mutableStateOf("") }
+    var client by remember { mutableStateOf<ConnectClient?>(null) }
+    var status by remember { mutableStateOf("Connect to your desktop on the same network.") }
+    var games by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    fun runRequest(action: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try { action() }
+            catch (e: CancellationException) { throw e }
+            catch (e: Exception) { status = "Request failed. Check connection and certificate." }
+            finally { busy = false }
+        }
+    }
+    Surface(modifier = Modifier.fillMaxSize()) {
+        Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("✦ Devers Connect", style = MaterialTheme.typography.headlineMedium)
+            Text("Development preview", style = MaterialTheme.typography.labelMedium)
+            Text(status)
+            if (token.isEmpty()) {
+                OutlinedTextField(origin, { origin = it }, label = { Text("HTTPS address") }, singleLine = true, enabled = !busy && polling.isEmpty())
+                OutlinedTextField(fingerprint, { fingerprint = it }, label = { Text("SHA-256 certificate fingerprint") }, enabled = !busy && polling.isEmpty())
+                Text("Compare the fingerprint with the desktop before pairing.")
+                OutlinedTextField(secret, { secret = it }, label = { Text("Pairing secret") }, enabled = !busy && polling.isEmpty(), visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
+                Button(enabled = !busy && polling.isEmpty(), onClick = {
+                    runRequest {
+                        val c = ConnectClient(origin, fingerprint)
+                        val result = withContext(Dispatchers.IO) {
+                            c.request("/pair", JSONObject().put("secret", secret).put("device_name", android.os.Build.MODEL))
+                        }
+                        client = c
+                        polling = result.getString("polling_secret")
+                        secret = ""
+                        status = "Approve this phone on the desktop."
+                    }
+                }) { Text("Pair device") }
+                if (polling.isNotEmpty()) {
+                    Button(enabled = !busy, onClick = {
+                        runRequest {
+                            val c = requireNotNull(client)
+                            val result = withContext(Dispatchers.IO) {
+                                c.request("/pair/status", JSONObject().put("polling_secret", polling))
+                            }
+                            token = result.optString("token")
+                            if (token.isNotEmpty()) { polling = ""; status = "Connected" }
+                            else status = "Waiting for desktop approval."
+                        }
+                    }) { Text("Check approval") }
+                    TextButton(enabled = !busy, onClick = { polling = ""; client = null }) { Text("Cancel pairing") }
+                }
+            } else {
+                Button(enabled = !busy, onClick = {
+                    runRequest {
+                        val result = withContext(Dispatchers.IO) { requireNotNull(client).request("/games", token = token) }
+                        val array = result.getJSONArray("games")
+                        games = (0 until array.length()).map {
+                            val item = array.getJSONObject(it)
+                            item.getString("id") to item.getString("title")
+                        }
+                        status = "Library refreshed"
+                    }
+                }) { Text("Refresh library") }
+                games.forEach { (id, title) ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(title, Modifier.weight(1f))
+                            Button(enabled = !busy, onClick = {
+                                runRequest {
+                                    require(id.matches(Regex("[A-Za-z0-9_-]{1,128}")))
+                                    withContext(Dispatchers.IO) {
+                                        requireNotNull(client).request("/games/" + id + "/launch", JSONObject(), token, UUID.randomUUID().toString())
+                                    }
+                                    status = "Launch requested: " + title
+                                }
+                            }) { Text("Play") }
+                        }
+                    }
+                }
+                TextButton(enabled = !busy, onClick = { token = ""; client = null; games = emptyList(); status = "Disconnected locally" }) { Text("Disconnect") }
+            }
+            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+    }
+}
