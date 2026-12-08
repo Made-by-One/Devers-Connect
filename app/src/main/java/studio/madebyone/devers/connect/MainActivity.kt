@@ -1,6 +1,9 @@
 package studio.madebyone.devers.connect
 
 import android.os.Bundle
+import android.content.res.Configuration
+import androidx.compose.ui.platform.LocalConfiguration
+import java.util.Locale
 import androidx.compose.animation.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -47,9 +50,40 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun ConnectScreen() {
     val context = LocalContext.current
-    fun tr(key: String): String {
-        val id = context.resources.getIdentifier(key, "string", context.packageName)
-        return context.getString(id)
+    val systemConfiguration = LocalConfiguration.current
+    val languages = listOf("en" to "English", "ru" to "Русский", "uk" to "Українська", "de" to "Deutsch", "fr" to "Français", "es" to "Español", "pt" to "Português", "zh" to "中文")
+    val prefs = remember(context) { context.getSharedPreferences("connect_settings", 0) }
+    var language by remember { mutableStateOf(prefs.getString("language", "system") ?: "system") }
+    var languageDialog by remember { mutableStateOf(false) }
+    val supported = languages.map { it.first }
+    val effective = if (language == "system") systemConfiguration.locales[0].language.takeIf { it in supported } ?: "en" else language.takeIf { it in supported } ?: "en"
+    val localized = remember(context, effective, systemConfiguration) {
+        context.createConfigurationContext(Configuration(systemConfiguration).apply { setLocale(Locale.forLanguageTag(effective)) })
+    }
+    fun tr(key: String, vararg args: Any): String {
+        val id = localized.resources.getIdentifier(key, "string", context.packageName)
+        return localized.getString(id, *args)
+    }
+    if (languageDialog) {
+        AlertDialog(onDismissRequest = { languageDialog = false },
+            title = { Text(tr("ui_44")) },
+            text = {
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                    (listOf("system" to tr("ui_45")) + languages).forEach { (code, label) ->
+                        TextButton(onClick = {
+                            language = code
+                            prefs.edit().putString("language", code).apply()
+                            languageDialog = false
+                        }, modifier = Modifier.fillMaxWidth()) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(label, Modifier.weight(1f))
+                                RadioButton(selected = language == code, onClick = null)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {})
     }
     var tab by remember { mutableStateOf("Home") }
     var manual by remember { mutableStateOf(false) }
@@ -59,7 +93,8 @@ fun ConnectScreen() {
     var polling by remember { mutableStateOf("") }
     var token by remember { mutableStateOf("") }
     var client by remember { mutableStateOf<ConnectClient?>(null) }
-    var status by remember { mutableStateOf(tr("ui_34")) }
+    var status by remember { mutableStateOf("ui_34") }
+    var launchTitle by remember { mutableStateOf("") }
     var games by remember { mutableStateOf(emptyList<GameSummary>()) }
     var search by remember { mutableStateOf("") }
     var favoritesOnly by remember { mutableStateOf(false) }
@@ -80,8 +115,8 @@ fun ConnectScreen() {
                 fingerprint = pin
                 secret = code
                 manual = true
-                status = tr("ui_35")
-            } catch (e: Exception) { status = tr("ui_36") }
+                status = "ui_35"
+            } catch (e: Exception) { status = "ui_36" }
         }
     }
     fun runRequest(action: suspend () -> Unit) {
@@ -90,7 +125,7 @@ fun ConnectScreen() {
         scope.launch {
             try { action() }
             catch (e: CancellationException) { throw e }
-            catch (e: Exception) { status = tr("ui_37") }
+            catch (e: Exception) { status = "ui_37" }
             finally { busy = false }
         }
     }
@@ -117,7 +152,7 @@ fun ConnectScreen() {
                 DeversGlyph("Devices", Modifier.size(22.dp))
             }
             AnimatedVisibility(visible = tab != "Home" || busy) {
-                Text(status, style = MaterialTheme.typography.bodySmall, color = Color(0xFFB4B4BC))
+                Text(if (status == "ui_48") tr(status, launchTitle) else tr(status), style = MaterialTheme.typography.bodySmall, color = Color(0xFFB4B4BC))
             }
             if (tab == "Home") {
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Brush.linearGradient(listOf(Color(0xFF303036), Color(0xFF19191D)))).border(1.dp, Color(0xFF38383E), RoundedCornerShape(32.dp))) {
@@ -143,10 +178,26 @@ fun ConnectScreen() {
                     }
                 }
             } else if (tab == "Settings") {
-                Text(tr("ui_11"), style = MaterialTheme.typography.headlineSmall)
-                Text(tr("ui_12"))
-                Text(tr("ui_13"))
-                Text(tr("ui_14"))
+                Text(tr("ui_3"), style = MaterialTheme.typography.headlineSmall)
+                Card(onClick = { languageDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        DeversGlyph("Settings", Modifier.size(26.dp))
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(tr("ui_44"), fontWeight = FontWeight.SemiBold)
+                            Text(if (language == "system") tr("ui_45") + " · " + languages.first { it.first == effective }.second else languages.first { it.first == effective }.second, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Text("›", style = MaterialTheme.typography.headlineSmall)
+                    }
+                }
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(tr("ui_11"), style = MaterialTheme.typography.titleLarge)
+                        Text(tr("ui_12"))
+                        Text(tr("ui_13"))
+                        Text(tr("ui_14"))
+                    }
+                }
             } else if (tab == "Devices" && token.isEmpty()) {
                 Button(enabled = !busy && polling.isEmpty(), onClick = {
                     scanner.launch(ScanOptions().setOrientationLocked(true).setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt(tr("ui_43")).setBeepEnabled(false))
@@ -166,7 +217,7 @@ fun ConnectScreen() {
                         client = c
                         polling = result.getString("polling_secret")
                         secret = ""
-                        status = tr("ui_38")
+                        status = "ui_38"
                     }
                 }) { Text(tr("ui_22")) }
                 }
@@ -178,8 +229,8 @@ fun ConnectScreen() {
                                 c.request("/pair/status", JSONObject().put("polling_secret", polling))
                             }
                             token = result.optString("token")
-                            if (token.isNotEmpty()) { polling = ""; status = tr("ui_39"); tab = "Library" }
-                            else status = tr("ui_40")
+                            if (token.isNotEmpty()) { polling = ""; status = "ui_39"; tab = "Library" }
+                            else status = "ui_40"
                         }
                     }) { Text(tr("ui_23")) }
                     TextButton(enabled = !busy, onClick = { polling = ""; client = null }) { Text(tr("ui_24")) }
@@ -193,13 +244,13 @@ fun ConnectScreen() {
                             val item = array.getJSONObject(it)
                             GameSummary(item.getString("id"), item.getString("title"), item.optBoolean("favorite"), item.optLong("playtime_seconds"), item.optString("state", "idle"))
                         }
-                        status = tr("ui_41")
+                        status = "ui_41"
                     }
                 }) { Text(tr("ui_25")) }
                 Text(tr("ui_26"), style = MaterialTheme.typography.headlineSmall)
                 OutlinedTextField(search, { search = it }, label = { Text(tr("ui_27")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 FilterChip(selected = favoritesOnly, onClick = { favoritesOnly = !favoritesOnly }, label = { Text(tr("ui_28")) })
-                Text("${games.size} games", style = MaterialTheme.typography.labelMedium)
+                Text(tr("ui_46", games.size), style = MaterialTheme.typography.labelMedium)
                 games.filter { it.title.contains(search, ignoreCase = true) && (!favoritesOnly || it.favorite) }.forEach { game ->
                     val id = game.id
                     val title = game.title
@@ -207,7 +258,7 @@ fun ConnectScreen() {
                         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(Modifier.weight(1f)) {
                                 Text((if (game.favorite) "★ " else "") + title, style = MaterialTheme.typography.titleMedium)
-                                Text("${game.playtime / 60} min played · ${game.state}", style = MaterialTheme.typography.bodySmall)
+                                Text(tr("ui_47", game.playtime / 60), style = MaterialTheme.typography.bodySmall)
                             }
                             Button(enabled = !busy, onClick = {
                                 runRequest {
@@ -215,7 +266,8 @@ fun ConnectScreen() {
                                     withContext(Dispatchers.IO) {
                                         requireNotNull(client).request("/games/" + id + "/launch", JSONObject(), token, UUID.randomUUID().toString())
                                     }
-                                    status = "Launch requested: " + title
+                                    launchTitle = title
+                                    status = "ui_48"
                                 }
                             }) { Text(tr("ui_29")) }
                         }
@@ -224,7 +276,7 @@ fun ConnectScreen() {
             } else if (tab == "Devices") {
                 Text(tr("ui_30"), style = MaterialTheme.typography.headlineSmall)
                 Text(origin)
-                TextButton(enabled = !busy, onClick = { token = ""; client = null; games = emptyList(); status = tr("ui_42") }) { Text(tr("ui_31")) }
+                TextButton(enabled = !busy, onClick = { token = ""; client = null; games = emptyList(); status = "ui_42" }) { Text(tr("ui_31")) }
             } else {
                 Text(tr("ui_32"))
                 Button(onClick = { tab = "Devices" }) { Text(tr("ui_33")) }
