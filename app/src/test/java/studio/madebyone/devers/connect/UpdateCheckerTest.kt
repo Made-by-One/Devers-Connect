@@ -8,6 +8,7 @@ class UpdateCheckerTest {
     @Test
     fun stableReleaseIsNewerThanDevelopmentBuild() {
         assertTrue(UpdateChecker.isNewerVersion("1.0.0-dev", "v1.0.0"))
+        assertTrue(UpdateChecker.isNewerVersion("1.0.0-rc", "v1.0.0"))
     }
 
     @Test

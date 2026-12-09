@@ -70,7 +70,7 @@ jobs:
           echo "available=true" >> "$GITHUB_OUTPUT"
       - env:
           DEVERS_VERSION_CODE: ${{ github.run_number }}
-          DEVERS_VERSION_NAME: ${{ (inputs.publish_1_0 || inputs.build_1_0_candidate || github.event_name == 'push') && '1.0.0' || '1.0.0-dev' }}
+          DEVERS_VERSION_NAME: ${{ (inputs.publish_1_0 && '1.0.0') || (inputs.build_1_0_candidate && '1.0.0-rc') || '1.0.0-dev' }}
         run: |
           set -euo pipefail
           gradle --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
@@ -98,7 +98,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: (github.event_name == 'push' && steps.signing.outputs.available == 'true') || (github.event_name == 'workflow_dispatch' && (inputs.build_1_0_candidate || inputs.publish_1_0))
         with:
-          name: Devers-Connect-1.0.0-release-candidate
+          name: ${{ github.event_name == 'push' && 'Devers-Connect-main-release' || 'Devers-Connect-1.0.0-release-candidate' }}
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 

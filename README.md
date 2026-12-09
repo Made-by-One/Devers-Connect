@@ -129,7 +129,7 @@ app/build/outputs/apk/debug/
 
 ## CI and release process
 
-GitHub Actions runs the Android lint, unit-test and debug-APK tasks on pushes to `main` and pull requests. Successful push builds upload a `Devers-Connect-development-debug` artifact.
+GitHub Actions runs the Android lint, unit-test and debug-APK tasks on pushes to `main` and pull requests. Successful push builds upload a `Devers-Connect-development-debug` artifact. When persistent signing is configured, a push also uploads `Devers-Connect-main-release` with version name `1.0.0-dev`; this is a signed development build, not a stable release. Manual candidate builds use `1.0.0-rc`, while the published release uses `1.0.0`, so the in-app updater can offer the stable release to development/candidate installs.
 
 ### Persistent Android signing
 
