@@ -86,4 +86,7 @@
     <string name="ui_84">Adicionar aos favoritos</string>
     <string name="ui_85">Remover dos favoritos</string>
     <string name="ui_86">Fechar jogo</string>
+    <string name="ui_87">Computador guardado</string>
+    <string name="ui_88">Se o PC estiver offline ou o servidor tiver sido reiniciado, pode limpar esta sessão guardada aqui e voltar a emparelhar quando o computador estiver disponível.</string>
+    <string name="ui_89">Esquecer o computador e emparelhar novamente</string>
 </resources>
