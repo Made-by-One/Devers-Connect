@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://github.com/Made-by-One/Devers-Launcher/blob/main/data/icon/devers.png?raw=true" alt="Devers logo" width="112">
+  <img src="https://github.com/Made-by-One/Made-by-One.github.io/blob/main/data/Devers.png?raw=true" alt="Devers logo" width="112">
 </p>
 
 <h1 align="center">✦ Devers Connect</h1>
