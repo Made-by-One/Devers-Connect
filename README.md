@@ -13,7 +13,7 @@
 
 Devers Connect is the Android companion for [Devers Launcher](https://github.com/Made-by-One/Devers-Launcher). It pairs with a desktop launcher over a local network and lets you browse your game library, manage favorites, request game launches and follow supported operations from your phone.
 
-> **Development preview.** The app and the Devers Connect API are still under active development. The API v1 document is a draft contract, not a released protocol. A successful CI build does not replace testing with a real Android device and desktop installation. Do not treat development APKs as stable releases.
+> **Stable release: v1.0.0.** Devers Connect is the Android companion for Devers Launcher 1.9. Pair your phone with the desktop launcher over your local network to browse the library, manage favorites, launch or stop supported games and follow operations from Android.
 
 ## What it does
 
@@ -39,9 +39,7 @@ Screenshots will be added here after the current interface has been captured and
 
 ### Latest stable release
 
-When a stable version is published, download the APK from [GitHub Releases](https://github.com/Made-by-One/Devers-Connect/releases).
-
-No stable v1.0.0 release is claimed by this development branch yet. The release tag uses semantic versioning (`v1.0.0`) so the in-app updater can compare it correctly.
+Download the stable Android package directly: [Devers Connect 1.0.0 APK](https://github.com/Made-by-One/Devers-Connect/releases/download/v1.0.0/Devers-Connect-1.0.0.apk). The [SHA-256 checksum](https://github.com/Made-by-One/Devers-Connect/releases/download/v1.0.0/SHA256SUMS.txt) is published alongside it. See [all Devers Connect releases](https://github.com/Made-by-One/Devers-Connect/releases) for release notes and previous builds.
 
 ### Development build
 
@@ -129,7 +127,7 @@ app/build/outputs/apk/debug/
 
 ## CI and release process
 
-GitHub Actions runs the Android lint, unit-test and debug-APK tasks on pushes to `main` and pull requests. Successful push builds upload a `Devers-Connect-development-debug` artifact. When persistent signing is configured, a push also uploads `Devers-Connect-main-release` with version name `1.0.0-dev`; this is a signed development build, not a stable release. Manual candidate builds use `1.0.0-rc`, while the published release uses `1.0.0`, so the in-app updater can offer the stable release to development/candidate installs.
+GitHub Actions runs Android lint, unit tests and APK builds on pushes to `main` and pull requests. Successful push builds upload a development debug artifact and, when persistent signing is configured, a signed `1.0.0-dev` release artifact. Manual candidate builds use `1.0.0-rc`. The stable `v1.0.0` release is built with version name `1.0.0`, signed with the same persistent key, and published with a direct APK and SHA-256 checksum.
 
 ### Persistent Android signing
 
@@ -154,11 +152,7 @@ Without this secret, development builds use temporary debug signing and are not 
 
 ### Publish v1.0
 
-A maintainer should first manually run the **Android development build** workflow with `build_1_0_candidate` enabled and `publish_1_0` disabled. This builds and uploads a signed `1.0.0` candidate APK without creating a public stable release. Install and test that exact APK on a physical Android device.
-
-Only after all release gates in the API document are completed should a maintainer manually run the workflow from `main` with both `publish_1_0` and `confirm_device_testing` enabled. The second input explicitly confirms that physical Android-to-desktop tests have passed. Ordinary pushes never publish a stable release. The workflow builds the signed release variant and publishes a direct APK plus SHA-256 checksum as the `v1.0.0` GitHub Release. The tag is not overwritten if it already exists.
-
-Do not publish v1.0.0 until real Android-to-desktop pairing, revocation, TLS pinning, network isolation and packaged-install/update checks have passed.
+For future stable releases, a maintainer can run the **Android development build** workflow from `main` with `publish_1_0` and `confirm_device_testing` enabled. The workflow refuses to publish without persistent signing or explicit device-test confirmation. The first `v1.0.0` release was published after the maintainer confirmed the Android-to-desktop acceptance checks. Existing tags are never overwritten.
 
 ## Project structure
 
