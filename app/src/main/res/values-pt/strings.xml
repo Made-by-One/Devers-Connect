@@ -82,4 +82,5 @@
     <string name="ui_80">A transferir atualização…</string>
     <string name="ui_81">Permita que o Devers Connect instale aplicações desconhecidas e tente novamente.</string>
     <string name="ui_82">A monitorizar o PC emparelhado</string>
+    <string name="ui_83">Manter o PC emparelhado monitorizado em segundo plano para receber notificações de jogos.</string>
 </resources>
