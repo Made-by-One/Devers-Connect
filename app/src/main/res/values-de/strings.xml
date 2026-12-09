@@ -82,4 +82,5 @@
     <string name="ui_80">Update wird heruntergeladen…</string>
     <string name="ui_81">Erlaube Devers Connect die Installation unbekannter Apps und tippe erneut auf Installieren.</string>
     <string name="ui_82">Verbundener PC wird überwacht</string>
+    <string name="ui_83">Den verbundenen PC im Hintergrund überwachen, um Spielbenachrichtigungen zu erhalten.</string>
 </resources>
