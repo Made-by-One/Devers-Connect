@@ -82,4 +82,5 @@
     <string name="ui_80">Descargando actualización…</string>
     <string name="ui_81">Permite a Devers Connect instalar aplicaciones desconocidas y vuelve a intentarlo.</string>
     <string name="ui_82">Supervisando el PC vinculado</string>
+    <string name="ui_83">Mantener supervisado el PC vinculado en segundo plano para recibir avisos de juegos.</string>
 </resources>
