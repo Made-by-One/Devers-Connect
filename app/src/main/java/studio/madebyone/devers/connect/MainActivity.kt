@@ -477,6 +477,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                         }
                     })
                 }
+                Text(tr("ui_83"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(tr("ui_3"), style = MaterialTheme.typography.headlineSmall)
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(20.dp)) {
