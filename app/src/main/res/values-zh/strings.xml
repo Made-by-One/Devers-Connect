@@ -3,7 +3,7 @@
     <string name="ui_1">游戏库</string>
     <string name="ui_2">设备</string>
     <string name="ui_3">设置</string>
-    <string name="ui_4">开发预览版</string>
+    <string name="ui_4">版本 %1$s</string>
     <string name="ui_5">你的游戏空间</string>
     <string name="ui_6">连接电脑以访问游戏。</string>
     <string name="ui_7">电脑已配对。</string>
@@ -11,7 +11,7 @@
     <string name="ui_9">打开游戏库</string>
     <string name="ui_10">游戏库概览</string>
     <string name="ui_11">关于</string>
-    <string name="ui_12">Devers Connect · 预览版</string>
+    <string name="ui_12">Devers Connect · %1$s</string>
     <string name="ui_13">本地 HTTPS · 证书验证</string>
     <string name="ui_14">仅配对可信电脑。</string>
     <string name="ui_15">扫描二维码</string>

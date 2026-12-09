@@ -3,7 +3,7 @@
     <string name="ui_1">Biblioteca</string>
     <string name="ui_2">Dispositivos</string>
     <string name="ui_3">Definições</string>
-    <string name="ui_4">Versão de desenvolvimento</string>
+    <string name="ui_4">Versão %1$s</string>
     <string name="ui_5">O teu espaço de jogos</string>
     <string name="ui_6">Liga o PC para aceder aos jogos.</string>
     <string name="ui_7">O PC está emparelhado.</string>
@@ -11,7 +11,7 @@
     <string name="ui_9">Abrir biblioteca</string>
     <string name="ui_10">Resumo da biblioteca</string>
     <string name="ui_11">Sobre</string>
-    <string name="ui_12">Devers Connect · Prévia</string>
+    <string name="ui_12">Devers Connect · %1$s</string>
     <string name="ui_13">HTTPS local · Verificação do certificado</string>
     <string name="ui_14">Emparelha apenas computadores de confiança.</string>
     <string name="ui_15">Ler código QR</string>
