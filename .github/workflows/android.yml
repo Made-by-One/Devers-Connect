@@ -52,7 +52,7 @@ jobs:
           gradle --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
           if [ "${{ inputs.publish_1_0 }}" = "true" ]; then
             test -n "$DEVERS_KEYSTORE_PATH" || { echo "::error::A persistent production keystore is required to publish v1.0"; exit 1; }
-            gradle --no-daemon :app:assembleRelease
+            gradle --no-daemon :app:lintRelease :app:assembleRelease
           fi
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
