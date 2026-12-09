@@ -4,6 +4,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish_1_0:
+        description: Publish v1.0 after the signed release build and checks pass
+        type: boolean
+        default: false
 concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
@@ -38,13 +43,55 @@ jobs:
           echo "DEVERS_KEYSTORE_PATH=$RUNNER_TEMP/devers-signing.jks" >> "$GITHUB_ENV"
       - env:
           DEVERS_VERSION_CODE: ${{ github.run_number }}
+          DEVERS_VERSION_NAME: ${{ inputs.publish_1_0 && '1.0.0' || '1.0.0-dev' }}
           DEVERS_KEYSTORE_PASSWORD: ${{ secrets.DEVERS_KEYSTORE_PASSWORD }}
           DEVERS_KEY_ALIAS: ${{ secrets.DEVERS_KEY_ALIAS }}
           DEVERS_KEY_PASSWORD: ${{ secrets.DEVERS_KEY_PASSWORD }}
-        run: gradle --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
+        run: |
+          set -euo pipefail
+          gradle --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
+          if [ "${{ inputs.publish_1_0 }}" = "true" ]; then
+            test -n "$DEVERS_KEYSTORE_PATH" || { echo "::error::A persistent production keystore is required to publish v1.0"; exit 1; }
+            gradle --no-daemon :app:assembleRelease
+          fi
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
         with:
           name: Devers-Connect-development-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_1_0
+        with:
+          name: Devers-Connect-1.0-APK
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_1_0
+    needs: [build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Devers-Connect-1.0-APK
+          path: release
+      - name: Publish direct APK asset (no ZIP wrapper)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          apk="$(find release -type f -name '*.apk' -print -quit)"
+          test -n "$apk"
+          mkdir -p publish
+          cp "$apk" publish/Devers-Connect-1.0.apk
+          (cd publish && sha256sum Devers-Connect-1.0.apk > SHA256SUMS.txt)
+          if gh release view v1.0 >/dev/null 2>&1; then
+            echo "::error::v1.0 already exists; refusing to overwrite a published release"
+            exit 1
+          fi
+          gh release create v1.0 publish/Devers-Connect-1.0.apk publish/SHA256SUMS.txt --target "${GITHUB_SHA}" --title "Devers Connect 1.0" --notes "Devers Connect 1.0. Direct Android APK download. SHA-256 checksum included. Install the APK directly on Android; no ZIP extraction required."
