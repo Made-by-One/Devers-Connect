@@ -78,4 +78,7 @@
     <string name="ui_76">Запущена</string>
     <string name="ui_77">Не запущена</string>
     <string name="ui_78">Час гри</string>
+    <string name="ui_79">Оновлення завантажено. Підготовка інсталятора…</string>
+    <string name="ui_80">Завантаження оновлення…</string>
+    <string name="ui_81">Дозволь Devers Connect встановлювати невідомі програми й натисни встановлення ще раз.</string>
 </resources>
