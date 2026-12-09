@@ -152,7 +152,7 @@ Without this secret, development builds use temporary debug signing and are not 
 
 ### Publish v1.0
 
-For future stable releases, a maintainer can run the **Android development build** workflow from `main` with `publish_1_0` and `confirm_device_testing` enabled. The workflow refuses to publish without persistent signing or explicit device-test confirmation. The first `v1.0.0` release was published after the maintainer confirmed the Android-to-desktop acceptance checks. Existing tags are never overwritten.
+For future stable releases, a maintainer can run the **Android development build** workflow from `main` with `publish_1_0` and `confirm_device_testing` enabled. The workflow refuses to publish without the persistent production signing key. The first `v1.0.0` release was published after the maintainer confirmed the Android-to-desktop acceptance checks. Existing tags are never overwritten.
 
 ## Project structure
 
