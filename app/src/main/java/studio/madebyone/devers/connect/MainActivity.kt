@@ -332,7 +332,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(tr("ui_47"))
+                                Text(tr("ui_78"))
                                 Text(tr("ui_47", game.playtime / 60), fontWeight = FontWeight.Medium)
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
