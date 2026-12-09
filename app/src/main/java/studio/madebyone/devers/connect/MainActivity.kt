@@ -600,12 +600,13 @@ private fun DeversGlyph(name: String, modifier: Modifier = Modifier) {
 
 @Composable
 private fun GameCover(game: GameSummary, directory: java.io.File, client: ConnectClient?, token: String, online: Boolean, modifier: Modifier) {
-    val bitmap by produceState<android.graphics.Bitmap?>(null, game.id, directory, online, token) {
+    val bitmap by produceState<android.graphics.Bitmap?>(null, game.id, directory, online, token, game.coverAvailable) {
         value = withContext(Dispatchers.IO) {
             if (!game.id.matches(Regex("[A-Za-z0-9_-]{1,128}"))) return@withContext null
             val file = java.io.File(directory, game.id + ".jpg")
             fun decode(): android.graphics.Bitmap? = if (file.isFile && file.length() <= 262144) android.graphics.BitmapFactory.decodeFile(file.path) else null
-            decode() ?: if (online && game.coverAvailable && client != null && token.isNotEmpty()) {
+            val cached = decode()
+            if (online && game.coverAvailable && client != null && token.isNotEmpty() && (cached == null || System.currentTimeMillis() - file.lastModified() > 86400000L)) {
                 try {
                     val response = client.request("/games/" + game.id + "/cover", token = token)
                     val encoded = response.getString("data")
@@ -616,11 +617,17 @@ private fun GameCover(game: GameSummary, directory: java.io.File, client: Connec
                     android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
                     require(bounds.outWidth in 1..480 && bounds.outHeight in 1..480)
                     val image = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                    if (image != null) { directory.mkdirs(); file.writeBytes(bytes) }
+                    if (image != null) {
+                        directory.mkdirs()
+                        val atomic = android.util.AtomicFile(file)
+                        val stream = atomic.startWrite()
+                        try { stream.write(bytes); atomic.finishWrite(stream) }
+                        catch (e: Exception) { atomic.failWrite(stream); throw e }
+                    }
                     image
                 } catch (e: CancellationException) { throw e }
-                catch (e: Exception) { null }
-            } else null
+                catch (e: Exception) { cached }
+            } else cached
         }
     }
     Box(modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
