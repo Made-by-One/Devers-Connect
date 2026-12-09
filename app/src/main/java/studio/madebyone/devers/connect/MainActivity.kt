@@ -166,7 +166,13 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
     update?.let { available ->
         AlertDialog(onDismissRequest = { update = null },
             title = { Text(tr("ui_53")) },
-            text = { Text(available.version) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(available.version)
+                    if (updateStatus.isNotBlank()) Text(tr(updateStatus), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (updateStatus == "ui_81" && errorDetail.isNotBlank()) Text(errorDetail, color = MaterialTheme.colorScheme.error)
+                }
+            },
             confirmButton = { TextButton(enabled = !downloadingUpdate, onClick = {
                 if (!downloadingUpdate) scope.launch {
                     downloadingUpdate = true
