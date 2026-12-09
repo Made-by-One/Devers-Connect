@@ -112,6 +112,13 @@ class ConnectEventService : Service() {
                 initialized = true
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (revoked: ConnectApiException) {
+                if (revoked.statusCode == 401) {
+                    SessionVault(applicationContext).clear()
+                    prefs.edit().remove("library_owner").remove("library_cache").apply()
+                    stopSelf()
+                    return
+                }
             } catch (_: Exception) {
                 // A temporary LAN interruption should not stop background monitoring.
             }
