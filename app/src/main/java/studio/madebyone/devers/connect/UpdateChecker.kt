@@ -23,11 +23,14 @@ internal object UpdateChecker {
         val connection = URL("https://api.github.com/repos/Made-by-One/Devers-Connect/releases/latest").openConnection() as HttpsURLConnection
         connection.connectTimeout = 8000
         connection.readTimeout = 8000
-        connection.instanceFollowRedirects = false
+        connection.instanceFollowRedirects = true
         connection.setRequestProperty("Accept", "application/vnd.github+json")
+        connection.setRequestProperty("User-Agent", "Devers-Connect-Android")
+        connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
         try {
             if (connection.responseCode == 404) return null
-            check(connection.responseCode == 200)
+            val responseCode = connection.responseCode
+            check(responseCode == 200) { "GitHub update API returned HTTP $responseCode" }
             val raw = connection.inputStream.bufferedReader().use { it.readText() }
             val release = JSONObject(raw)
             if (release.optBoolean("draft") || release.optBoolean("prerelease")) return null
@@ -39,10 +42,10 @@ internal object UpdateChecker {
                 .firstOrNull { it.optString("name").endsWith(".apk", ignoreCase = true) }
                 ?: return null
             val url = apk.optString("browser_download_url")
-            if (!url.startsWith("https://github.com/")) return null
+            val downloadUri = runCatching { java.net.URI(url) }.getOrNull() ?: return null
+            if (downloadUri.scheme != "https" || downloadUri.host != "github.com") return null
             val digest = apk.optString("digest").removePrefix("sha256:")
                 .takeIf { it.matches(Regex("[0-9a-fA-F]{64}")) }
-                ?: return null
             return AvailableUpdate(
                 tag,
                 "https://github.com/Made-by-One/Devers-Connect/releases/tag/" + tag,
