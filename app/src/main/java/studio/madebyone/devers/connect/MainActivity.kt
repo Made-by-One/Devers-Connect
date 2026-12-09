@@ -237,6 +237,32 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
     var cancelTarget by remember { mutableStateOf<OperationSummary?>(null) }
     var operationsAvailable by remember { mutableStateOf(false) }
     var online by remember { mutableStateOf(false) }
+    fun clearLocalPairing() {
+        val oldFingerprint = fingerprint
+        vault.clear()
+        prefs.edit().remove("library_owner").remove("library_cache").apply()
+        context.stopService(android.content.Intent(context, ConnectEventService::class.java))
+        if (oldFingerprint.isNotBlank()) {
+            val oldCache = java.io.File(context.cacheDir, "covers-" + java.security.MessageDigest.getInstance("SHA-256").digest(oldFingerprint.toByteArray()).joinToString("") { "%02x".format(it) })
+            oldCache.deleteRecursively()
+        }
+        token = ""
+        client = null
+        origin = ""
+        fingerprint = ""
+        secret = ""
+        polling = ""
+        manual = true
+        games = emptyList()
+        selectedGameId = null
+        openGameTabs = emptyList()
+        operations = emptyList()
+        operationsAvailable = false
+        online = false
+        errorDetail = ""
+        status = "ui_42"
+        tab = "Devices"
+    }
     suspend fun refreshLibrary() {
         val connection = requireNotNull(client)
         val sessionToken = token
@@ -462,6 +488,15 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                 }
                 TextButton(onClick = { tab = "Home" }) { Text(tr("ui_0")) }
             } else if (tab == "Settings") {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(tr("ui_87"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(if (token.isNotBlank()) origin else tr("ui_88"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        OutlinedButton(enabled = !busy, onClick = { clearLocalPairing() }, modifier = Modifier.fillMaxWidth()) {
+                            Text(tr("ui_89"))
+                        }
+                    }
+                }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(tr("ui_65"), Modifier.weight(1f))
                     Switch(checked = notifications, onCheckedChange = { enabled ->
@@ -622,9 +657,10 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                 TextButton(enabled = !busy, onClick = {
                     runRequest {
                         withContext(Dispatchers.IO) { requireNotNull(client).request("/devices/self/revoke", JSONObject(), token = token) }
-                        vault.clear(); coverDirectory.deleteRecursively(); prefs.edit().remove("library_owner").remove("library_cache").apply(); token = ""; client = null; games = emptyList(); status = "ui_42"
+                        clearLocalPairing()
                     }
                 }) { Text(tr("ui_31")) }
+                OutlinedButton(enabled = !busy, onClick = { clearLocalPairing() }, modifier = Modifier.fillMaxWidth()) { Text(tr("ui_89")) }
             } else {
                 Text(tr("ui_32"))
                 Button(onClick = { tab = "Devices" }) { Text(tr("ui_33")) }
