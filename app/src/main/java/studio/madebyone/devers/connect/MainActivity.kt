@@ -257,6 +257,21 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                 if (!busy) {
                     try { refreshLibrary() }
                     catch (e: CancellationException) { throw e }
+                    catch (e: ConnectApiException) {
+                        online = false
+                        if (e.statusCode == 401) {
+                            vault.clear()
+                            prefs.edit().remove("library_owner").remove("library_cache").apply()
+                            token = ""
+                            client = null
+                            games = emptyList()
+                            selectedGameId = null
+                            operations = emptyList()
+                            status = "ui_42"
+                            errorDetail = "Desktop access was revoked. Pair this phone again to reconnect."
+                            tab = "Devices"
+                        }
+                    }
                     catch (e: Exception) { online = false }
                 }
                 delay(3000)
