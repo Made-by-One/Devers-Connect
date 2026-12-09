@@ -97,7 +97,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Devers-Connect-1.0-APK
+          name: Devers-Connect-1.0.0-release-candidate
           path: release
       - name: Publish direct APK asset (no ZIP wrapper)
         env:
