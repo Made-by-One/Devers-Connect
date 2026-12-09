@@ -83,4 +83,7 @@
     <string name="ui_81">Дозволь Devers Connect встановлювати невідомі програми й натисни встановлення ще раз.</string>
     <string name="ui_82">Моніторинг підключеного ПК</string>
     <string name="ui_83">Залишати моніторинг підключеного ПК у фоні, щоб отримувати сповіщення про ігри.</string>
+    <string name="ui_84">Додати до обраного</string>
+    <string name="ui_85">Прибрати з обраного</string>
+    <string name="ui_86">Закрити гру</string>
 </resources>
