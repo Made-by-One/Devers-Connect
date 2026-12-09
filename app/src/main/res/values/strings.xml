@@ -82,4 +82,5 @@
     <string name="ui_80">Downloading update…</string>
     <string name="ui_81">Allow Devers Connect to install unknown apps, then tap install again.</string>
     <string name="ui_82">Monitoring your paired PC</string>
+    <string name="ui_83">Keep the paired PC monitored in the background to receive game notifications.</string>
 </resources>
