@@ -169,6 +169,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(available.version)
+                    if (downloadingUpdate) LinearProgressIndicator(Modifier.fillMaxWidth())
                     if (updateStatus.isNotBlank()) Text(tr(updateStatus), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (updateStatus == "ui_81" && errorDetail.isNotBlank()) Text(errorDetail, color = MaterialTheme.colorScheme.error)
                 }
