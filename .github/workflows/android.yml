@@ -35,11 +35,13 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Prepare persistent signing key
+        id: signing
         if: github.event_name != 'pull_request'
         env:
           DEVERS_SIGNING_CONFIG: ${{ secrets.DEVERS_SIGNING_CONFIG }}
         run: |
           if [ -z "$DEVERS_SIGNING_CONFIG" ]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
             echo "::warning::DEVERS_SIGNING_CONFIG is not set; using temporary debug signing. In-place updates may fail."
             exit 0
           fi
@@ -65,6 +67,7 @@ jobs:
           for key in ("keystore_password", "key_password"):
               print("::add-mask::" + config[key])
           PY
+          echo "available=true" >> "$GITHUB_OUTPUT"
       - env:
           DEVERS_VERSION_CODE: ${{ github.run_number }}
           DEVERS_VERSION_NAME: ${{ (inputs.publish_1_0 || inputs.build_1_0_candidate || github.event_name == 'push') && '1.0.0' || '1.0.0-dev' }}
@@ -72,12 +75,18 @@ jobs:
           set -euo pipefail
           gradle --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
           if [ "${{ github.event_name }}" != "pull_request" ]; then
-            test -n "${DEVERS_KEYSTORE_PATH:-}" || { echo "::error::DEVERS_SIGNING_CONFIG is required for signed main-branch release validation"; exit 1; }
-            gradle --no-daemon :app:lintRelease :app:assembleRelease
+            if [ "${{ steps.signing.outputs.available }}" = "true" ]; then
+              gradle --no-daemon :app:lintRelease :app:assembleRelease
+            elif [ "${{ inputs.build_1_0_candidate || inputs.publish_1_0 }}" = "true" ]; then
+              echo "::error::A persistent signing key is required for a v1.0.0 candidate or release build"
+              exit 1
+            else
+              echo "::warning::Skipping signed release build because DEVERS_SIGNING_CONFIG is not configured"
+            fi
           fi
           if [ "${{ inputs.publish_1_0 }}" = "true" ]; then
             test "${{ inputs.confirm_device_testing }}" = "true" || { echo "::error::Confirm that physical Android-to-desktop release gates passed before publishing v1.0.0"; exit 1; }
-            test -n "${DEVERS_KEYSTORE_PATH:-}" || { echo "::error::A persistent production keystore is required to publish v1.0.0"; exit 1; }
+            test "${{ steps.signing.outputs.available }}" = "true" || { echo "::error::A persistent production keystore is required to publish v1.0.0"; exit 1; }
           fi
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
@@ -87,7 +96,7 @@ jobs:
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.build_1_0_candidate || inputs.publish_1_0))
+        if: (github.event_name == 'push' && steps.signing.outputs.available == 'true') || (github.event_name == 'workflow_dispatch' && (inputs.build_1_0_candidate || inputs.publish_1_0))
         with:
           name: Devers-Connect-1.0.0-release-candidate
           path: app/build/outputs/apk/release/*.apk
