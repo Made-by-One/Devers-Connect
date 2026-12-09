@@ -23,6 +23,12 @@ class UpdateCheckerTest {
     }
 
     @Test
+    fun acceptsStablePatchUpdate() {
+        assertTrue(UpdateChecker.isNewerVersion("1.0.0", "v1.0.1"))
+        assertFalse(UpdateChecker.isNewerVersion("1.0.1", "v1.0.0"))
+    }
+
+    @Test
     fun rejectsMalformedVersions() {
         assertFalse(UpdateChecker.isNewerVersion("unknown", "v1.0.0"))
         assertFalse(UpdateChecker.isNewerVersion("1.0.0", "latest"))
