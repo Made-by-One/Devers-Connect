@@ -68,4 +68,14 @@
     <string name="ui_66">Extração concluída</string>
     <string name="ui_67">Extração cancelada</string>
     <string name="ui_68">Falha na extração</string>
+    <string name="ui_69">Jogo iniciado</string>
+    <string name="ui_70">Jogo fechado</string>
+    <string name="ui_71">O processo do jogo foi encerrado</string>
+    <string name="ui_72">Execuções</string>
+    <string name="ui_73">Tipo de jogo</string>
+    <string name="ui_74">Tamanho</string>
+    <string name="ui_75">Estado</string>
+    <string name="ui_76">Em execução</string>
+    <string name="ui_77">Não está em execução</string>
+    <string name="ui_78">Tempo de jogo</string>
 </resources>
