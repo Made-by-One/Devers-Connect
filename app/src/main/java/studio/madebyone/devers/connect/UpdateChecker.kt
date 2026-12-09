@@ -4,7 +4,7 @@ import org.json.JSONObject
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 
-internal data class AvailableUpdate(val version: String, val page: String)
+internal data class AvailableUpdate(val version: String, val page: String, val apkUrl: String, val sha256: String?)
 
 internal object UpdateChecker {
     private fun version(value: String): List<Int>? {
@@ -30,8 +30,20 @@ internal object UpdateChecker {
             val newer = (0..2).firstOrNull { next[it] != old[it] }?.let { next[it] > old[it] } ?: current.contains('-')
             if (!newer) return null
             val assets = release.getJSONArray("assets")
-            if ((0 until assets.length()).none { assets.getJSONObject(it).optString("name").endsWith(".apk") }) return null
-            return AvailableUpdate(tag, "https://github.com/Made-by-One/Devers-Connect/releases/tag/" + tag)
+            val apk = (0 until assets.length())
+                .map { assets.getJSONObject(it) }
+                .firstOrNull { it.optString("name").endsWith(".apk", ignoreCase = true) }
+                ?: return null
+            val url = apk.optString("browser_download_url")
+            if (!url.startsWith("https://github.com/")) return null
+            val digest = apk.optString("digest").removePrefix("sha256:")
+                .takeIf { it.matches(Regex("[0-9a-fA-F]{64}")) }
+            return AvailableUpdate(
+                tag,
+                "https://github.com/Made-by-One/Devers-Connect/releases/tag/" + tag,
+                url,
+                digest
+            )
         } finally { connection.disconnect() }
     }
 }
