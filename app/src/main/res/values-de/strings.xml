@@ -83,4 +83,7 @@
     <string name="ui_81">Erlaube Devers Connect die Installation unbekannter Apps und tippe erneut auf Installieren.</string>
     <string name="ui_82">Verbundener PC wird überwacht</string>
     <string name="ui_83">Den verbundenen PC im Hintergrund überwachen, um Spielbenachrichtigungen zu erhalten.</string>
+    <string name="ui_84">Zu Favoriten hinzufügen</string>
+    <string name="ui_85">Aus Favoriten entfernen</string>
+    <string name="ui_86">Spiel beenden</string>
 </resources>
