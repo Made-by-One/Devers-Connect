@@ -86,4 +86,7 @@
     <string name="ui_84">Ajouter aux favoris</string>
     <string name="ui_85">Retirer des favoris</string>
     <string name="ui_86">Arrêter le jeu</string>
+    <string name="ui_87">Ordinateur enregistré</string>
+    <string name="ui_88">Si le PC est hors ligne ou si le serveur a redémarré, vous pouvez effacer cette session enregistrée ici et associer à nouveau l’ordinateur lorsqu’il sera disponible.</string>
+    <string name="ui_89">Oublier l’ordinateur et associer à nouveau</string>
 </resources>
