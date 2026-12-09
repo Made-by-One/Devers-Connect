@@ -36,7 +36,7 @@ class ConnectEventService : Service() {
             SERVICE_NOTIFICATION_ID,
             NotificationCompat.Builder(this, SERVICE_CHANNEL)
                 .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
-                .setContentTitle(getString(R.string.app_name))
+                .setContentTitle(getString(R.string.ui_82))
                 .setContentText(getString(R.string.ui_82))
                 .setOngoing(true)
                 .setCategory(NotificationCompat.CATEGORY_SERVICE)
