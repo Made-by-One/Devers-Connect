@@ -7,6 +7,9 @@ import java.security.cert.X509Certificate
 import javax.net.ssl.*
 import org.json.JSONObject
 
+class ConnectApiException(val statusCode: Int, val apiCode: String) :
+    IllegalStateException("HTTP $statusCode: $apiCode")
+
 class ConnectClient(origin: String, fingerprint: String) {
     private val base = URI(origin.trim())
     private val pin = fingerprint.replace(":", "").lowercase()
@@ -57,7 +60,16 @@ class ConnectClient(origin: String, fingerprint: String) {
                 connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             }
             val status = connection.responseCode
-            if (status !in 200..299) throw IllegalStateException("Server returned HTTP " + status)
+            if (status !in 200..299) {
+                val errorBytes = (connection.errorStream ?: connection.inputStream).use { input ->
+                    input.readNBytes(8192)
+                }
+                val detail = runCatching {
+                    JSONObject(String(errorBytes, Charsets.UTF_8))
+                        .optJSONObject("error")?.optString("code")
+                }.getOrNull()
+                throw ConnectApiException(status, detail?.takeIf { it.isNotBlank() } ?: "http_error")
+            }
             val bytes = connection.inputStream.use { input ->
                 val out = java.io.ByteArrayOutputStream()
                 val buffer = ByteArray(8192)
