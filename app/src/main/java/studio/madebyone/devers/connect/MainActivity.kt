@@ -642,8 +642,8 @@ private fun decodeGames(array: org.json.JSONArray): List<GameSummary> =
         GameSummary(
             item.getString("id"), item.getString("title"), item.optBoolean("favorite"),
             item.optLong("playtime_seconds"), item.optString("state", "idle"),
-            item.optBoolean("cover_available"), item.optInt("launch_count"),
-            item.optLong("last_played"), item.optString("type", "game"),
+            item.optBoolean("cover_available"), item.optLong("cover_version"),
+            item.optInt("launch_count"), item.optLong("last_played"), item.optString("type", "game"),
             item.optLong("size_bytes"), item.optString("description")
         )
     }
@@ -657,6 +657,7 @@ private data class GameSummary(
     val playtime: Long,
     val state: String,
     val coverAvailable: Boolean,
+    val coverVersion: Long = 0,
     val launchCount: Int = 0,
     val lastPlayed: Long = 0,
     val gameType: String = "game",
@@ -701,13 +702,13 @@ private fun DeversGlyph(name: String, modifier: Modifier = Modifier) {
 
 @Composable
 private fun GameCover(game: GameSummary, directory: java.io.File, client: ConnectClient?, token: String, online: Boolean, modifier: Modifier) {
-    val bitmap by produceState<android.graphics.Bitmap?>(null, game.id, directory, online, token, game.coverAvailable) {
+    val bitmap by produceState<android.graphics.Bitmap?>(null, game.id, directory, online, token, game.coverAvailable, game.coverVersion) {
         value = withContext(Dispatchers.IO) {
             if (!game.id.matches(Regex("[A-Za-z0-9_-]{1,128}"))) return@withContext null
             val file = java.io.File(directory, game.id + ".jpg")
             fun decode(): android.graphics.Bitmap? = if (file.isFile && file.length() <= 262144) android.graphics.BitmapFactory.decodeFile(file.path) else null
             val cached = decode()
-            if (online && game.coverAvailable && client != null && token.isNotEmpty() && (cached == null || System.currentTimeMillis() - file.lastModified() > 86400000L)) {
+            if (online && game.coverAvailable && client != null && token.isNotEmpty() && (cached == null || System.currentTimeMillis() - file.lastModified() > 86400000L || (game.coverVersion > 0 && file.lastModified() < game.coverVersion * 1000L))) {
                 try {
                     val response = client.request("/games/" + game.id + "/cover", token = token)
                     val encoded = response.getString("data")
