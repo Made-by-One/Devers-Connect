@@ -38,6 +38,7 @@ internal object UpdateChecker {
             if (!url.startsWith("https://github.com/")) return null
             val digest = apk.optString("digest").removePrefix("sha256:")
                 .takeIf { it.matches(Regex("[0-9a-fA-F]{64}")) }
+                ?: return null
             return AvailableUpdate(
                 tag,
                 "https://github.com/Made-by-One/Devers-Connect/releases/tag/" + tag,
