@@ -112,6 +112,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
         else emptyList())
     }
     var selectedGameId by remember { mutableStateOf<String?>(null) }
+    var openGameTabs by remember { mutableStateOf(listOf<String>()) }
     var search by remember { mutableStateOf("") }
     var favoritesOnly by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -327,94 +328,6 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
     }
     val coverDirectory = remember(context, fingerprint) { java.io.File(context.cacheDir, "covers-" + java.security.MessageDigest.getInstance("SHA-256").digest(fingerprint.toByteArray()).joinToString("") { "%02x".format(it) }) }
     val selectedGame = games.firstOrNull { it.id == selectedGameId }
-    selectedGame?.let { game ->
-        Dialog(onDismissRequest = { selectedGameId = null }) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(0.96f).heightIn(max = 760.dp),
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 8.dp
-            ) {
-                Column(
-                    Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(game.title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                        TextButton(onClick = { selectedGameId = null }) { Text(tr("ui_64")) }
-                    }
-                    GameCover(game, coverDirectory, client, token, online, Modifier.fillMaxWidth().height(210.dp))
-                    if (game.description.isNotBlank()) Text(game.description, style = MaterialTheme.typography.bodyMedium)
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(tr("ui_78"))
-                                Text(tr("ui_47", game.playtime / 60), fontWeight = FontWeight.Medium)
-                            }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(tr("ui_72"))
-                                Text(game.launchCount.toString(), fontWeight = FontWeight.Medium)
-                            }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(tr("ui_73"))
-                                Text(game.gameType, fontWeight = FontWeight.Medium)
-                            }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(tr("ui_74"))
-                                Text(if (game.sizeBytes > 0) String.format(java.util.Locale.ROOT, "%.1f MB", game.sizeBytes / 1048576.0) else "—", fontWeight = FontWeight.Medium)
-                            }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(tr("ui_75"))
-                                Text(tr(when (game.state) { "running" -> "ui_76"; "extracting" -> "ui_61"; else -> "ui_77" }), fontWeight = FontWeight.Medium)
-                            }
-                        }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(enabled = online && !busy, onClick = {
-                            runRequest {
-                                val updated = withContext(Dispatchers.IO) {
-                                    requireNotNull(client).request(
-                                        "/games/" + game.id + "/favorite",
-                                        JSONObject().put("favorite", !game.favorite), token
-                                    )
-                                }
-                                val favorite = updated.optBoolean("favorite", !game.favorite)
-                                games = games.map { if (it.id == game.id) it.copy(favorite = favorite) else it }
-                                prefs.edit().putString("library_cache", org.json.JSONArray().apply {
-                                    games.forEach { g -> put(JSONObject().put("id", g.id).put("title", g.title).put("favorite", g.favorite).put("playtime_seconds", g.playtime).put("state", g.state).put("cover_available", g.coverAvailable).put("cover_version", g.coverVersion).put("launch_count", g.launchCount).put("last_played", g.lastPlayed).put("type", g.gameType).put("size_bytes", g.sizeBytes).put("description", g.description)) }
-                                }.toString()).apply()
-                            }
-                        }, modifier = Modifier.weight(1f)) {
-                            Text(tr(if (game.favorite) "ui_85" else "ui_84"))
-                        }
-                        if (game.state == "running") {
-                            Button(enabled = online && !busy, onClick = {
-                                runRequest {
-                                    withContext(Dispatchers.IO) {
-                                        requireNotNull(client).request("/games/" + game.id + "/stop", JSONObject(), token, UUID.randomUUID().toString())
-                                    }
-                                }
-                            }, modifier = Modifier.weight(1f)) { Text(tr("ui_86")) }
-                        } else {
-                            Button(enabled = online && !busy && game.state != "extracting",
-                                onClick = {
-                                    selectedGameId = null
-                                    runRequest {
-                                        require(game.id.matches(Regex("[A-Za-z0-9_-]{1,128}")))
-                                        withContext(Dispatchers.IO) {
-                                            requireNotNull(client).request("/games/" + game.id + "/launch", JSONObject(), token, UUID.randomUUID().toString())
-                                        }
-                                        launchTitle = game.title
-                                        status = "ui_48"
-                                    }
-                                }, modifier = Modifier.weight(1f)
-                            ) { Text(tr("ui_29")) }
-                        }
-                    }
-                }
-            }
-        }
-    }
     Scaffold(bottomBar = {
         NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
             listOf("Home" to "⌂", "Library" to "▦", "Devices" to "▣", "Settings" to "⚙").forEach { (name, glyph) ->
@@ -437,6 +350,47 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                 }
                 DeversGlyph("Devices", Modifier.size(22.dp))
             }
+            if (selectedGame != null && tab == "Library") {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    openGameTabs.mapNotNull { id -> games.firstOrNull { it.id == id } }.forEach { gameTab ->
+                        FilterChip(selected = selectedGameId == gameTab.id, onClick = { selectedGameId = gameTab.id }, label = { Text(gameTab.title, maxLines = 1) })
+                        TextButton(onClick = {
+                            openGameTabs = openGameTabs.filterNot { it == gameTab.id }
+                            if (selectedGameId == gameTab.id) selectedGameId = openGameTabs.lastOrNull()
+                        }) { Text("×") }
+                    }
+                }
+                val game = selectedGame
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(game.title, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                    TextButton(onClick = { selectedGameId = null }) { Text(tr("ui_64")) }
+                }
+                GameCover(game, coverDirectory, client, token, online, Modifier.fillMaxWidth().height(220.dp))
+                if (game.description.isNotBlank()) Text(game.description, style = MaterialTheme.typography.bodyMedium)
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(tr("ui_78")); Text(tr("ui_47", game.playtime / 60)) }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(tr("ui_72")); Text(game.launchCount.toString()) }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(tr("ui_73")); Text(game.gameType) }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(tr("ui_74")); Text(if (game.sizeBytes > 0) String.format(java.util.Locale.ROOT, "%.1f MB", game.sizeBytes / 1048576.0) else "—") }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(tr("ui_75")); Text(tr(when (game.state) { "running" -> "ui_76"; "extracting" -> "ui_61"; else -> "ui_77" })) }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(enabled = online && !busy, onClick = { runRequest {
+                        val updated = withContext(Dispatchers.IO) { requireNotNull(client).request("/games/" + game.id + "/favorite", JSONObject().put("favorite", !game.favorite), token) }
+                        games = games.map { if (it.id == game.id) it.copy(favorite = updated.optBoolean("favorite", !game.favorite)) else it }
+                    } }, modifier = Modifier.weight(1f)) { Text(tr(if (game.favorite) "ui_85" else "ui_84")) }
+                    if (game.state == "running") {
+                        Button(enabled = online && !busy, onClick = { runRequest { withContext(Dispatchers.IO) { requireNotNull(client).request("/games/" + game.id + "/stop", JSONObject(), token, UUID.randomUUID().toString()) } } }, modifier = Modifier.weight(1f)) { Text(tr("ui_86")) }
+                    } else {
+                        Button(enabled = online && !busy && game.state != "extracting", onClick = { runRequest {
+                            withContext(Dispatchers.IO) { requireNotNull(client).request("/games/" + game.id + "/launch", JSONObject(), token, UUID.randomUUID().toString()) }
+                            launchTitle = game.title; status = "ui_48"
+                        } }, modifier = Modifier.weight(1f)) { Text(tr("ui_29")) }
+                    }
+                }
+            } else {
             AnimatedVisibility(visible = tab != "Home" || busy) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(if (status == "ui_48") tr(status, launchTitle) else tr(status), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -617,7 +571,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                 games.filter { it.title.contains(search, ignoreCase = true) && (!favoritesOnly || it.favorite) }.forEach { game ->
                     val id = game.id
                     val title = game.title
-                    Card(onClick = { selectedGameId = id }, modifier = Modifier.fillMaxWidth()) {
+                    Card(onClick = { if (id !in openGameTabs) openGameTabs = openGameTabs + id; selectedGameId = id }, modifier = Modifier.fillMaxWidth()) {
                         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                             GameCover(game, coverDirectory, client, token, online, Modifier.size(64.dp, 88.dp))
                             Spacer(Modifier.width(12.dp))
@@ -672,6 +626,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
             } else {
                 Text(tr("ui_32"))
                 Button(onClick = { tab = "Devices" }) { Text(tr("ui_33")) }
+            }
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         }
