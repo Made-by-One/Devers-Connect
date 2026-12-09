@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.ui.window.Dialog
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -231,7 +232,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                     catch (e: CancellationException) { throw e }
                     catch (e: Exception) { online = false }
                 }
-                delay(15000)
+                delay(3000)
             }
         }
     }
@@ -244,14 +245,18 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                 try {
                     val result = withContext(Dispatchers.IO) { connection.request("/operations", token = sessionToken) }
                     val array = result.getJSONArray("operations")
-                    operations = (0 until array.length()).map {
+                    val refreshed = (0 until array.length()).map {
                         val item = array.getJSONObject(it)
                         OperationSummary(item.getString("id"), item.getString("game_id"), item.optString("state"), item.optLong("bytes_done", -1), item.optLong("bytes_total", -1))
+                    }
+                    operations = refreshed
+                    cancelTarget?.let { pending ->
+                        if (refreshed.none { it.id == pending.id }) cancelTarget = null
                     }
                     operationsAvailable = true
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { operationsAvailable = false }
-                delay(5000)
+                delay(2500)
             }
         }
     }
@@ -287,6 +292,9 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                         current.add(id)
                         if (prefs.contains(key) && id !in seen) {
                             val label = when (event.optString("state")) {
+                                "started" -> "ui_69"
+                                "closed" -> "ui_70"
+                                "lost" -> "ui_71"
                                 "completed" -> "ui_66"
                                 "cancelled" -> "ui_67"
                                 else -> "ui_68"
@@ -568,12 +576,30 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
 private fun decodeGames(array: org.json.JSONArray): List<GameSummary> =
     (0 until array.length()).map {
         val item = array.getJSONObject(it)
-        GameSummary(item.getString("id"), item.getString("title"), item.optBoolean("favorite"), item.optLong("playtime_seconds"), item.optString("state", "idle"), item.optBoolean("cover_available"))
+        GameSummary(
+            item.getString("id"), item.getString("title"), item.optBoolean("favorite"),
+            item.optLong("playtime_seconds"), item.optString("state", "idle"),
+            item.optBoolean("cover_available"), item.optInt("launch_count"),
+            item.optLong("last_played"), item.optString("type", "game"),
+            item.optLong("size_bytes"), item.optString("description")
+        )
     }
 
 private data class OperationSummary(val id: String, val gameId: String, val state: String, val done: Long, val total: Long)
 
-private data class GameSummary(val id: String, val title: String, val favorite: Boolean, val playtime: Long, val state: String, val coverAvailable: Boolean)
+private data class GameSummary(
+    val id: String,
+    val title: String,
+    val favorite: Boolean,
+    val playtime: Long,
+    val state: String,
+    val coverAvailable: Boolean,
+    val launchCount: Int = 0,
+    val lastPlayed: Long = 0,
+    val gameType: String = "game",
+    val sizeBytes: Long = 0,
+    val description: String = ""
+)
 
 @Composable
 private fun StatTile(label: String, value: String, glyph: String, modifier: Modifier) {
