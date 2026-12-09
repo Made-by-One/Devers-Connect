@@ -312,31 +312,67 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
     val coverDirectory = remember(context, fingerprint) { java.io.File(context.cacheDir, "covers-" + java.security.MessageDigest.getInstance("SHA-256").digest(fingerprint.toByteArray()).joinToString("") { "%02x".format(it) }) }
     val selectedGame = games.firstOrNull { it.id == selectedGameId }
     selectedGame?.let { game ->
-        AlertDialog(
-            onDismissRequest = { selectedGameId = null },
-            title = { Text(game.title) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    GameCover(game, coverDirectory, client, token, online, Modifier.fillMaxWidth().height(180.dp))
-                    Text(tr("ui_47", game.playtime / 60))
-                    if (game.favorite) Text("★ " + tr("ui_28"))
-                    Text(tr(if (online) "ui_39" else "ui_37"))
-                }
-            },
-            confirmButton = {
-                TextButton(enabled = online && !busy, onClick = {
-                    selectedGameId = null
-                    runRequest {
-                        require(game.id.matches(Regex("[A-Za-z0-9_-]{1,128}")))
-                        withContext(Dispatchers.IO) {
-                            requireNotNull(client).request("/games/" + game.id + "/launch", JSONObject(), token, UUID.randomUUID().toString())
-                        }
-                        launchTitle = game.title
-                        status = "ui_48"
+        Dialog(onDismissRequest = { selectedGameId = null }) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(0.96f).heightIn(max = 760.dp),
+                shape = RoundedCornerShape(28.dp),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 8.dp
+            ) {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(game.title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                        TextButton(onClick = { selectedGameId = null }) { Text(tr("ui_64")) }
                     }
-                }) { Text(tr("ui_29")) }
+                    GameCover(game, coverDirectory, client, token, online, Modifier.fillMaxWidth().height(210.dp))
+                    if (game.description.isNotBlank()) Text(game.description, style = MaterialTheme.typography.bodyMedium)
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(tr("ui_47"))
+                                Text(tr("ui_47", game.playtime / 60), fontWeight = FontWeight.Medium)
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(tr("ui_72"))
+                                Text(game.launchCount.toString(), fontWeight = FontWeight.Medium)
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(tr("ui_73"))
+                                Text(game.gameType, fontWeight = FontWeight.Medium)
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(tr("ui_74"))
+                                Text(if (game.sizeBytes > 0) String.format(java.util.Locale.ROOT, "%.1f MB", game.sizeBytes / 1048576.0) else "—", fontWeight = FontWeight.Medium)
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(tr("ui_75"))
+                                Text(tr(when (game.state) { "running" -> "ui_76"; "extracting" -> "ui_61"; else -> "ui_77" }), fontWeight = FontWeight.Medium)
+                            }
+                        }
+                    }
+                    if (game.favorite) Text("★ " + tr("ui_28"), color = MaterialTheme.colorScheme.primary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedButton(onClick = { selectedGameId = null }, modifier = Modifier.weight(1f)) { Text(tr("ui_64")) }
+                        Button(enabled = online && !busy && game.state != "running" && game.state != "extracting",
+                            onClick = {
+                                selectedGameId = null
+                                runRequest {
+                                    require(game.id.matches(Regex("[A-Za-z0-9_-]{1,128}")))
+                                    withContext(Dispatchers.IO) {
+                                        requireNotNull(client).request("/games/" + game.id + "/launch", JSONObject(), token, UUID.randomUUID().toString())
+                                    }
+                                    launchTitle = game.title
+                                    status = "ui_48"
+                                }
+                            }, modifier = Modifier.weight(1f)
+                        ) { Text(tr("ui_29")) }
+                    }
+                }
             }
-        )
+        }
     }
     Scaffold(bottomBar = {
         NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
