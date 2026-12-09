@@ -423,8 +423,12 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                 DeversGlyph("Devices", Modifier.size(22.dp))
             }
             AnimatedVisibility(visible = tab != "Home" || busy) {
-                Text(if (status == "ui_48") tr(status, launchTitle) else tr(status), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (errorDetail.isNotBlank()) Text(errorDetail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(if (status == "ui_48") tr(status, launchTitle) else tr(status), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (errorDetail.isNotBlank()) {
+                        Text(errorDetail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                    }
+                }
             }
             if (tab == "Home") {
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface))).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(32.dp))) {
