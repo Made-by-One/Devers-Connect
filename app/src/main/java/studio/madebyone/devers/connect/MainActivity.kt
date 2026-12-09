@@ -609,7 +609,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                                 Text((if (game.favorite) "★ " else "") + title, style = MaterialTheme.typography.titleMedium)
                                 Text(tr("ui_47", game.playtime / 60), style = MaterialTheme.typography.bodySmall)
                             }
-                            Button(enabled = !busy && online, onClick = {
+                            Button(enabled = !busy && online && game.state != "running" && game.state != "extracting", onClick = {
                                 runRequest {
                                     require(id.matches(Regex("[A-Za-z0-9_-]{1,128}")))
                                     withContext(Dispatchers.IO) {
@@ -618,7 +618,13 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                                     launchTitle = title
                                     status = "ui_48"
                                 }
-                            }) { Text(tr("ui_29")) }
+                            }) {
+                                Text(tr(when (game.state) {
+                                    "running" -> "ui_76"
+                                    "extracting" -> "ui_61"
+                                    else -> "ui_29"
+                                }))
+                            }
                         }
                     }
                 }
