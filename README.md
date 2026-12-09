@@ -41,7 +41,7 @@ Screenshots will be added here after the current interface has been captured and
 
 When a stable version is published, download the APK from [GitHub Releases](https://github.com/Made-by-One/Devers-Connect/releases).
 
-No stable v1.0 release is claimed by this development branch yet.
+No stable v1.0.0 release is claimed by this development branch yet. The release tag uses semantic versioning (`v1.0.0`) so the in-app updater can compare it correctly.
 
 ### Development build
 
