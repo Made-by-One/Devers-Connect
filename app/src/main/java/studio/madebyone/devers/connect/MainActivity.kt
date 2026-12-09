@@ -135,6 +135,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
     var update by remember { mutableStateOf<AvailableUpdate?>(null) }
     var updateStatus by remember { mutableStateOf("") }
     var checking by remember { mutableStateOf(false) }
+    var downloadingUpdate by remember { mutableStateOf(false) }
     suspend fun checkUpdates(manual: Boolean) {
         if (checking) return
         checking = true
@@ -147,7 +148,12 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
         finally { checking = false }
     }
     LaunchedEffect(autoUpdates) {
-        if (autoUpdates) checkUpdates(false)
+        if (autoUpdates) {
+            while (isActive) {
+                checkUpdates(false)
+                delay(24L * 60L * 60L * 1000L)
+            }
+        }
     }
     LaunchedEffect(update, notifications) {
         update?.let {
@@ -161,10 +167,24 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
         AlertDialog(onDismissRequest = { update = null },
             title = { Text(tr("ui_53")) },
             text = { Text(available.version) },
-            confirmButton = { TextButton(onClick = {
-                context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(available.page)))
-                update = null
-            }) { Text(tr("ui_54")) } })
+            confirmButton = { TextButton(enabled = !downloadingUpdate, onClick = {
+                if (!downloadingUpdate) scope.launch {
+                    downloadingUpdate = true
+                    updateStatus = ""
+                    try {
+                        val apk = withContext(Dispatchers.IO) {
+                            ApkUpdateInstaller.download(context, available)
+                        }
+                        val installed = ApkUpdateInstaller.install(context, apk)
+                        updateStatus = if (installed) "" else "ui_80"
+                        if (installed) update = null
+                    } catch (e: CancellationException) { throw e }
+                    catch (e: Exception) {
+                        updateStatus = "ui_81"
+                        errorDetail = e.message?.take(220) ?: e.javaClass.simpleName
+                    } finally { downloadingUpdate = false }
+                }
+            }) { Text(if (downloadingUpdate) tr("ui_79") else tr("ui_54")) } })
     }
     val scanner = rememberLauncherForActivityResult(ScanContract()) { result ->
         result.contents?.let { raw ->
@@ -485,6 +505,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                         Button(enabled = !checking, onClick = { scope.launch { checkUpdates(true) } }) { Text(tr("ui_49")) }
                         if (checking) LinearProgressIndicator(Modifier.fillMaxWidth())
                         if (updateStatus.isNotEmpty()) Text(tr(updateStatus))
+                        if (updateStatus == "ui_81" && errorDetail.isNotBlank()) Text(errorDetail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                     }
                 }
                 Card(Modifier.fillMaxWidth()) {
