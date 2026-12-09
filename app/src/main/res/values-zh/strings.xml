@@ -82,4 +82,5 @@
     <string name="ui_80">正在下载更新…</string>
     <string name="ui_81">请允许 Devers Connect 安装未知应用，然后再次点击安装。</string>
     <string name="ui_82">正在监控已配对的电脑</string>
+    <string name="ui_83">在后台监控已配对的电脑，以接收游戏通知。</string>
 </resources>
