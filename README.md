@@ -65,6 +65,10 @@ For normal updates, install builds signed with the same persistent release key. 
 
 If QR scanning is unavailable, use manual setup. Enter the HTTPS address, SHA-256 certificate fingerprint and pairing secret shown by the desktop. Compare the fingerprint with the value displayed on the computer before pairing.
 
+### Recovering a saved pairing
+
+The app keeps the paired desktop's HTTPS origin, certificate fingerprint and token across app restarts. A temporary server stop or LAN interruption should leave the saved pairing intact; the app retries the saved endpoint when it becomes reachable again. If the desktop's LAN address or certificate changes, open **Settings → Saved computer → Forget computer and pair again**, then scan a fresh QR code from the launcher. This local reset is available even when the desktop is offline and does not require the old server to respond. If you choose **Revoke** while online, the desktop also invalidates the device token.
+
 ### Troubleshooting
 
 - **Connection timeout:** confirm that both devices are on the same reachable LAN, the address uses the computer's active Wi-Fi/Ethernet IPv4 interface, the HTTPS server is running, and Windows Firewall allows the launcher on private networks.
