@@ -62,7 +62,16 @@ class ConnectClient(origin: String, fingerprint: String) {
             val status = connection.responseCode
             if (status !in 200..299) {
                 val errorBytes = (connection.errorStream ?: connection.inputStream).use { input ->
-                    input.readNBytes(8192)
+                    val output = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(1024)
+                    var remaining = 8192
+                    while (remaining > 0) {
+                        val count = input.read(buffer, 0, minOf(buffer.size, remaining))
+                        if (count < 0) break
+                        output.write(buffer, 0, count)
+                        remaining -= count
+                    }
+                    output.toByteArray()
                 }
                 val detail = runCatching {
                     JSONObject(String(errorBytes, Charsets.UTF_8))
