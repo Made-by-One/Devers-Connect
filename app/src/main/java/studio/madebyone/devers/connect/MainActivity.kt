@@ -102,6 +102,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
     var token by remember { mutableStateOf(restored?.optString("token") ?: "") }
     var client by remember { mutableStateOf<ConnectClient?>(if (restored != null) ConnectClient(origin, fingerprint) else null) }
     var status by remember { mutableStateOf("ui_34") }
+    var errorDetail by remember { mutableStateOf("") }
     var launchTitle by remember { mutableStateOf("") }
     var games by remember {
         mutableStateOf(if (restored != null && token.isNotEmpty() &&
@@ -186,10 +187,19 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
     fun runRequest(action: suspend () -> Unit) {
         if (busy) return
         busy = true
+        errorDetail = ""
         scope.launch {
             try { action() }
             catch (e: CancellationException) { throw e }
-            catch (e: Exception) { status = "ui_37" }
+            catch (e: Exception) {
+                status = "ui_37"
+                val chain = generateSequence(e as Throwable?) { it.cause }
+                    .take(4)
+                    .map { cause -> cause.message?.takeIf { it.isNotBlank() } ?: cause.javaClass.simpleName }
+                    .distinct()
+                    .joinToString(" → ")
+                errorDetail = chain.take(240)
+            }
             finally { busy = false }
         }
     }
@@ -344,6 +354,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
             }
             AnimatedVisibility(visible = tab != "Home" || busy) {
                 Text(if (status == "ui_48") tr(status, launchTitle) else tr(status), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (errorDetail.isNotBlank()) Text(errorDetail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
             }
             if (tab == "Home") {
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface))).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(32.dp))) {
@@ -351,6 +362,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                         DeversGlyph("Devices", Modifier.size(52.dp))
                         Text(tr("ui_5"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
                         Text(if (token.isEmpty()) tr("ui_6") else if (online) tr("ui_39") else tr("ui_37"))
+                        if (errorDetail.isNotBlank()) Text(errorDetail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                         Button(onClick = { tab = if (token.isEmpty()) "Devices" else "Library" }, modifier = Modifier.fillMaxWidth()) {
                             Text(if (token.isEmpty()) tr("ui_8") else tr("ui_9"))
                         }
