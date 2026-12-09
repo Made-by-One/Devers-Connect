@@ -354,22 +354,47 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                             }
                         }
                     }
-                    if (game.favorite) Text("★ " + tr("ui_28"), color = MaterialTheme.colorScheme.primary)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(onClick = { selectedGameId = null }, modifier = Modifier.weight(1f)) { Text(tr("ui_64")) }
-                        Button(enabled = online && !busy && game.state != "running" && game.state != "extracting",
-                            onClick = {
-                                selectedGameId = null
-                                runRequest {
-                                    require(game.id.matches(Regex("[A-Za-z0-9_-]{1,128}")))
-                                    withContext(Dispatchers.IO) {
-                                        requireNotNull(client).request("/games/" + game.id + "/launch", JSONObject(), token, UUID.randomUUID().toString())
-                                    }
-                                    launchTitle = game.title
-                                    status = "ui_48"
+                        OutlinedButton(enabled = online && !busy, onClick = {
+                            runRequest {
+                                val updated = withContext(Dispatchers.IO) {
+                                    requireNotNull(client).request(
+                                        "/games/" + game.id + "/favorite",
+                                        JSONObject().put("favorite", !game.favorite), token
+                                    )
                                 }
-                            }, modifier = Modifier.weight(1f)
-                        ) { Text(tr("ui_29")) }
+                                val favorite = updated.optBoolean("favorite", !game.favorite)
+                                games = games.map { if (it.id == game.id) it.copy(favorite = favorite) else it }
+                                prefs.edit().putString("library_cache", org.json.JSONArray().apply {
+                                    games.forEach { g -> put(JSONObject().put("id", g.id).put("title", g.title).put("favorite", g.favorite).put("playtime_seconds", g.playtime).put("state", g.state).put("cover_available", g.coverAvailable).put("cover_version", g.coverVersion).put("launch_count", g.launchCount).put("last_played", g.lastPlayed).put("type", g.gameType).put("size_bytes", g.sizeBytes).put("description", g.description)) }
+                                }.toString()).apply()
+                            }
+                        }, modifier = Modifier.weight(1f)) {
+                            Text(tr(if (game.favorite) "ui_85" else "ui_84"))
+                        }
+                        if (game.state == "running") {
+                            Button(enabled = online && !busy, onClick = {
+                                runRequest {
+                                    withContext(Dispatchers.IO) {
+                                        requireNotNull(client).request("/games/" + game.id + "/stop", JSONObject(), token, UUID.randomUUID().toString())
+                                    }
+                                }
+                            }, modifier = Modifier.weight(1f)) { Text(tr("ui_86")) }
+                        } else {
+                            Button(enabled = online && !busy && game.state != "extracting",
+                                onClick = {
+                                    selectedGameId = null
+                                    runRequest {
+                                        require(game.id.matches(Regex("[A-Za-z0-9_-]{1,128}")))
+                                        withContext(Dispatchers.IO) {
+                                            requireNotNull(client).request("/games/" + game.id + "/launch", JSONObject(), token, UUID.randomUUID().toString())
+                                        }
+                                        launchTitle = game.title
+                                        status = "ui_48"
+                                    }
+                                }, modifier = Modifier.weight(1f)
+                            ) { Text(tr("ui_29")) }
+                        }
                     }
                 }
             }
@@ -582,10 +607,26 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                             GameCover(game, coverDirectory, client, token, online, Modifier.size(64.dp, 88.dp))
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text((if (game.favorite) "★ " else "") + title, style = MaterialTheme.typography.titleMedium)
+                                Text(title, style = MaterialTheme.typography.titleMedium)
                                 Text(tr("ui_47", game.playtime / 60), style = MaterialTheme.typography.bodySmall)
+                                TextButton(enabled = !busy && online, contentPadding = PaddingValues(0.dp), onClick = {
+                                    runRequest {
+                                        val updated = withContext(Dispatchers.IO) {
+                                            requireNotNull(client).request("/games/" + id + "/favorite", JSONObject().put("favorite", !game.favorite), token)
+                                        }
+                                        games = games.map { if (it.id == id) it.copy(favorite = updated.optBoolean("favorite", !game.favorite)) else it }
+                                    }
+                                }) { Text(tr(if (game.favorite) "ui_85" else "ui_84")) }
                             }
-                            Button(enabled = !busy && online && game.state != "running" && game.state != "extracting", onClick = {
+                            if (game.state == "running") {
+                                Button(enabled = !busy && online, onClick = {
+                                    runRequest {
+                                        withContext(Dispatchers.IO) {
+                                            requireNotNull(client).request("/games/" + id + "/stop", JSONObject(), token, UUID.randomUUID().toString())
+                                        }
+                                    }
+                                }) { Text(tr("ui_86")) }
+                            } else Button(enabled = !busy && online && game.state != "extracting", onClick = {
                                 runRequest {
                                     require(id.matches(Regex("[A-Za-z0-9_-]{1,128}")))
                                     withContext(Dispatchers.IO) {
