@@ -5,8 +5,12 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      build_1_0_candidate:
+        description: Build and upload a signed v1.0.0 candidate APK without publishing a stable release
+        type: boolean
+        default: false
       publish_1_0:
-        description: Publish v1.0 after the signed release build and checks pass
+        description: Publish v1.0.0 after candidate validation and device testing
         type: boolean
         default: false
 concurrency:
@@ -59,7 +63,7 @@ jobs:
           PY
       - env:
           DEVERS_VERSION_CODE: ${{ github.run_number }}
-          DEVERS_VERSION_NAME: ${{ inputs.publish_1_0 && '1.0.0' || '1.0.0-dev' }}
+          DEVERS_VERSION_NAME: ${{ (inputs.publish_1_0 || inputs.build_1_0_candidate) && '1.0.0' || '1.0.0-dev' }}
         run: |
           set -euo pipefail
           gradle --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
@@ -78,7 +82,7 @@ jobs:
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_1_0
+        if: github.event_name == 'workflow_dispatch' && (inputs.build_1_0_candidate || inputs.publish_1_0)
         with:
           name: Devers-Connect-1.0-APK
           path: app/build/outputs/apk/release/*.apk
@@ -107,7 +111,7 @@ jobs:
           cp "$apk" publish/Devers-Connect-1.0.0.apk
           (cd publish && sha256sum Devers-Connect-1.0.0.apk > SHA256SUMS.txt)
           if gh release view v1.0.0 >/dev/null 2>&1; then
-            echo "::error::v1.0 already exists; refusing to overwrite a published release"
+            echo "::error::v1.0.0 already exists; refusing to overwrite a published release"
             exit 1
           fi
           gh release create v1.0.0 publish/Devers-Connect-1.0.apk publish/SHA256SUMS.txt --target "${GITHUB_SHA}" --title "Devers Connect 1.0.0" --notes "Devers Connect 1.0.0. Direct Android APK download. SHA-256 checksum included. Install the APK directly on Android; no ZIP extraction required."
