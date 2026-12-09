@@ -86,4 +86,7 @@
     <string name="ui_84">Add to favorites</string>
     <string name="ui_85">Remove from favorites</string>
     <string name="ui_86">Stop game</string>
+    <string name="ui_87">Saved computer</string>
+    <string name="ui_88">If the PC is offline or its server was restarted, you can clear this saved session here and pair again when the PC is available.</string>
+    <string name="ui_89">Forget computer and pair again</string>
 </resources>
