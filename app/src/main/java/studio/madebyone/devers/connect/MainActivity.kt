@@ -301,38 +301,12 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
             }) { Text(tr("ui_63")) } },
             dismissButton = { TextButton(onClick = { cancelTarget = null }) { Text(tr("ui_64")) } })
     }
-    LaunchedEffect(client, token, online, notifications, effective) {
-        val connection = client
-        val sessionToken = token
-        if (connection != null && sessionToken.isNotEmpty() && online && notifications) {
-            val key = "event_seen_" + fingerprint
-            while (isActive) {
-                try {
-                    val result = withContext(Dispatchers.IO) { connection.request("/events", token = sessionToken) }
-                    val array = result.getJSONArray("events")
-                    val seen = prefs.getStringSet(key, emptySet())?.toSet() ?: emptySet()
-                    val current = mutableSetOf<String>()
-                    for (i in 0 until array.length()) {
-                        val event = array.getJSONObject(i)
-                        val id = event.getString("id")
-                        current.add(id)
-                        if (prefs.contains(key) && id !in seen) {
-                            val label = when (event.optString("state")) {
-                                "started" -> "ui_69"
-                                "closed" -> "ui_70"
-                                "lost" -> "ui_71"
-                                "completed" -> "ui_66"
-                                "cancelled" -> "ui_67"
-                                else -> "ui_68"
-                            }
-                            notifyEvent(id, tr(label), event.optString("title"))
-                        }
-                    }
-                    prefs.edit().putStringSet(key, current).apply()
-                } catch (e: CancellationException) { throw e }
-                catch (e: Exception) { }
-                delay(5000)
-            }
+    LaunchedEffect(token, notifications) {
+        val service = android.content.Intent(context, ConnectEventService::class.java)
+        if (token.isNotBlank() && notifications) {
+            androidx.core.content.ContextCompat.startForegroundService(context, service)
+        } else {
+            context.stopService(service)
         }
     }
     val coverDirectory = remember(context, fingerprint) { java.io.File(context.cacheDir, "covers-" + java.security.MessageDigest.getInstance("SHA-256").digest(fingerprint.toByteArray()).joinToString("") { "%02x".format(it) }) }
