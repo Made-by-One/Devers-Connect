@@ -13,15 +13,18 @@ JSON UTF-8; base /api/v1. All routes except info and pairing require Authorizati
 | GET | /info | Product and capability discovery |
 | POST | /pair | Request pairing: secret, device_name |
 | POST | /pair/status | Poll using polling_secret |
+| POST | /devices/self/revoke | Revoke the current paired device token |
 | GET | /games | Registered game summaries |
 | GET | /games/{id} | Game details |
 | GET | /games/{id}/cover | Bounded image response |
+| POST | /games/{id}/favorite | Set the game's favorite status |
 | POST | /games/{id}/launch | Request launch; 202 with operation_id |
+| POST | /games/{id}/stop | Request stop of a running game |
 | GET | /operations | Current operations |
 | POST | /operations/{id}/cancel | Request cancellation |
-| GET | /events | WebSocket, authenticated before upgrade |
+| GET | /events | Recent lifecycle events as a JSON snapshot |
 
-Game summary: id, title, favorite, playtime_seconds, state, cover_available. Operation: id, game_id, state, bytes_done, bytes_total, error_code (nullable). States: queued, extracting, launching, running, cancelling, cancelled, completed, failed. Events carry type, sequence and payload; reconnect by refreshing snapshots. Mutations use Idempotency-Key and reject conflicting requests with 409. Unknown IDs return 404. Device listing and revocation are desktop-local administrative actions, not available to ordinary paired clients.
+Game summary: id, title, favorite, playtime_seconds, state, cover_available. Operation: id, game_id, state, bytes_done, bytes_total, error_code (nullable). States: queued, extracting, launching, running, cancelling, cancelled, completed, failed. Events are returned as a bounded JSON snapshot with event objects containing id, title, state and timestamp; clients poll this endpoint rather than opening a WebSocket. Deduplicate notifications by event id and refresh snapshots after reconnecting. Mutations use Idempotency-Key and reject conflicting requests with 409. Unknown IDs return 404. Device listing and revocation are desktop-local administrative actions, not available to ordinary paired clients.
 
 ## Release gates
 Contract tests, expired/replayed pairing, revocation, TLS pin mismatch, duplicate launch, Qt thread dispatch, cancellation, firewall and LAN isolation, real Android-to-PC smoke test. Android APK signed with a persistent release key; no debug APK presented as stable. Launcher Windows/Linux/macOS packages must pass tests and packaged smoke checks. No release until gates pass. Version API independently of product versions.

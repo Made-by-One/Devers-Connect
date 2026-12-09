@@ -12,6 +12,13 @@ internal object UpdateChecker {
         return match.groupValues.drop(1).map { it.toIntOrNull() ?: return null }
     }
 
+    internal fun isNewerVersion(current: String, candidate: String): Boolean {
+        val next = version(candidate) ?: return false
+        val old = version(current.substringBefore('-')) ?: return false
+        return (0..2).firstOrNull { next[it] != old[it] }
+            ?.let { next[it] > old[it] } ?: current.contains('-')
+    }
+
     fun check(current: String): AvailableUpdate? {
         val connection = URL("https://api.github.com/repos/Made-by-One/Devers-Connect/releases/latest").openConnection() as HttpsURLConnection
         connection.connectTimeout = 8000
@@ -25,10 +32,7 @@ internal object UpdateChecker {
             val release = JSONObject(raw)
             if (release.optBoolean("draft") || release.optBoolean("prerelease")) return null
             val tag = release.getString("tag_name")
-            val next = version(tag) ?: return null
-            val old = version(current.substringBefore('-')) ?: return null
-            val newer = (0..2).firstOrNull { next[it] != old[it] }?.let { next[it] > old[it] } ?: current.contains('-')
-            if (!newer) return null
+            if (!isNewerVersion(current, tag)) return null
             val assets = release.getJSONArray("assets")
             val apk = (0 until assets.length())
                 .map { assets.getJSONObject(it) }
