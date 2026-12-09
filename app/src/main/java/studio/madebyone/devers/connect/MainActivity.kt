@@ -267,6 +267,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                             client = null
                             games = emptyList()
                             selectedGameId = null
+                            openGameTabs = emptyList()
                             operations = emptyList()
                             status = "ui_42"
                             errorDetail = "Desktop access was revoked. Pair this phone again to reconnect."
