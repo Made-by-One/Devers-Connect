@@ -35,7 +35,7 @@ class ConnectEventService : Service() {
         startForeground(
             SERVICE_NOTIFICATION_ID,
             NotificationCompat.Builder(this, SERVICE_CHANNEL)
-                .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle(getString(R.string.ui_82))
                 .setContentText(getString(R.string.ui_82))
                 .setOngoing(true)
@@ -125,7 +125,7 @@ class ConnectEventService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val notification = NotificationCompat.Builder(this, EVENT_CHANNEL)
-            .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(title)
             .setContentText(message)
             .setContentIntent(intent)
