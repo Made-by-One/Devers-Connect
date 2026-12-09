@@ -104,10 +104,10 @@ jobs:
           apk="$(find release -type f -name '*.apk' -print -quit)"
           test -n "$apk"
           mkdir -p publish
-          cp "$apk" publish/Devers-Connect-1.0.apk
-          (cd publish && sha256sum Devers-Connect-1.0.apk > SHA256SUMS.txt)
-          if gh release view v1.0 >/dev/null 2>&1; then
+          cp "$apk" publish/Devers-Connect-1.0.0.apk
+          (cd publish && sha256sum Devers-Connect-1.0.0.apk > SHA256SUMS.txt)
+          if gh release view v1.0.0 >/dev/null 2>&1; then
             echo "::error::v1.0 already exists; refusing to overwrite a published release"
             exit 1
           fi
-          gh release create v1.0 publish/Devers-Connect-1.0.apk publish/SHA256SUMS.txt --target "${GITHUB_SHA}" --title "Devers Connect 1.0" --notes "Devers Connect 1.0. Direct Android APK download. SHA-256 checksum included. Install the APK directly on Android; no ZIP extraction required."
+          gh release create v1.0.0 publish/Devers-Connect-1.0.apk publish/SHA256SUMS.txt --target "${GITHUB_SHA}" --title "Devers Connect 1.0.0" --notes "Devers Connect 1.0.0. Direct Android APK download. SHA-256 checksum included. Install the APK directly on Android; no ZIP extraction required."
