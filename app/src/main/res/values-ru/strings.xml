@@ -68,4 +68,14 @@
     <string name="ui_66">Распаковка завершена</string>
     <string name="ui_67">Распаковка отменена</string>
     <string name="ui_68">Ошибка распаковки</string>
+    <string name="ui_69">Игра запущена</string>
+    <string name="ui_70">Игра закрыта</string>
+    <string name="ui_71">Процесс игры неожиданно завершился</string>
+    <string name="ui_72">Запусков</string>
+    <string name="ui_73">Тип игры</string>
+    <string name="ui_74">Размер</string>
+    <string name="ui_75">Состояние</string>
+    <string name="ui_76">Запущена</string>
+    <string name="ui_77">Не запущена</string>
+    <string name="ui_78">Время игры</string>
 </resources>
