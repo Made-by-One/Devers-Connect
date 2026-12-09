@@ -83,4 +83,7 @@
     <string name="ui_81">Autorisez Devers Connect à installer des applications inconnues, puis réessayez.</string>
     <string name="ui_82">Surveillance du PC associé</string>
     <string name="ui_83">Surveiller le PC associé en arrière-plan pour recevoir les notifications de jeu.</string>
+    <string name="ui_84">Ajouter aux favoris</string>
+    <string name="ui_85">Retirer des favoris</string>
+    <string name="ui_86">Arrêter le jeu</string>
 </resources>
