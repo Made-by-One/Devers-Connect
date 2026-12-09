@@ -78,4 +78,7 @@
     <string name="ui_76">En cours</string>
     <string name="ui_77">À l’arrêt</string>
     <string name="ui_78">Temps de jeu</string>
+    <string name="ui_79">Mise à jour téléchargée. Préparation de l’installation…</string>
+    <string name="ui_80">Téléchargement de la mise à jour…</string>
+    <string name="ui_81">Autorisez Devers Connect à installer des applications inconnues, puis réessayez.</string>
 </resources>
