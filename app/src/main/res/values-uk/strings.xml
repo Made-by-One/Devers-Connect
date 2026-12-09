@@ -68,4 +68,14 @@
     <string name="ui_66">Розпакування завершено</string>
     <string name="ui_67">Розпакування скасовано</string>
     <string name="ui_68">Помилка розпакування</string>
+    <string name="ui_69">Гру запущено</string>
+    <string name="ui_70">Гру закрито</string>
+    <string name="ui_71">Процес гри несподівано завершився</string>
+    <string name="ui_72">Запусків</string>
+    <string name="ui_73">Тип гри</string>
+    <string name="ui_74">Розмір</string>
+    <string name="ui_75">Стан</string>
+    <string name="ui_76">Запущена</string>
+    <string name="ui_77">Не запущена</string>
+    <string name="ui_78">Час гри</string>
 </resources>
