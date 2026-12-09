@@ -58,6 +58,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
     val context = LocalContext.current
+    val installedVersion = remember(context) { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()?.takeIf { it.isNotBlank() } ?: "—" }
     val systemConfiguration = LocalConfiguration.current
     val languages = listOf("en" to "English", "ru" to "Русский", "uk" to "Українська", "de" to "Deutsch", "fr" to "Français", "es" to "Español", "pt" to "Português", "zh" to "中文")
     val prefs = remember(context) { context.getSharedPreferences("connect_settings", 0) }
@@ -141,12 +142,13 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
     suspend fun checkUpdates(manual: Boolean) {
         if (checking) return
         checking = true
+        if (manual) { updateStatus = ""; errorDetail = "" }
         try {
             val current = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0.0.0"
             update = withContext(Dispatchers.IO) { UpdateChecker.check(current) }
             updateStatus = if (update != null) "ui_53" else if (manual) "ui_51" else ""
         } catch (e: CancellationException) { throw e }
-        catch (e: Exception) { if (manual) updateStatus = "ui_52" }
+        catch (e: Exception) { if (manual) { updateStatus = "ui_52"; errorDetail = e.message?.take(220) ?: e.javaClass.simpleName } }
         finally { checking = false }
     }
     LaunchedEffect(autoUpdates) {
@@ -374,7 +376,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Devers Connect", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                    Text(tr("ui_4"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("ui_4", installedVersion), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 DeversGlyph("Devices", Modifier.size(22.dp))
             }
@@ -522,6 +524,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                         Button(enabled = !checking, onClick = { scope.launch { checkUpdates(true) } }) { Text(tr("ui_49")) }
                         if (checking) LinearProgressIndicator(Modifier.fillMaxWidth())
                         if (updateStatus.isNotEmpty()) Text(tr(updateStatus))
+                        if (updateStatus == "ui_52" && errorDetail.isNotBlank()) Text(errorDetail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                         if (updateStatus == "ui_81" && errorDetail.isNotBlank()) Text(errorDetail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                     }
                 }
@@ -552,7 +555,7 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(tr("ui_11"), style = MaterialTheme.typography.titleLarge)
-                        Text(tr("ui_12"))
+                        Text(tr("ui_12", installedVersion))
                         Text(tr("ui_13"))
                         Text(tr("ui_14"))
                     }
