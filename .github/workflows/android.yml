@@ -102,7 +102,7 @@ jobs:
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
-        if: (github.event_name == 'push' && steps.signing.outputs.available == 'true') || (github.event_name == 'workflow_dispatch' && (inputs.build_1_0_candidate || inputs.publish_1_0))
+        if: (github.event_name == 'push' && steps.signing.outputs.available == 'true') || (github.event_name == 'workflow_dispatch' && (inputs.build_1_0_candidate || inputs.publish_1_0 || inputs.publish_1_0_1))
         with:
           name: ${{ (inputs.publish_1_0_1 || (github.event_name == 'push' && contains(github.event.head_commit.message, '[release 1.0.1]'))) && 'Devers-Connect-1.0.1-release-candidate' || ((github.event_name == 'push' && contains(github.event.head_commit.message, '[release 1.0.0]')) && 'Devers-Connect-1.0.0-release-candidate') || (github.event_name == 'push' && 'Devers-Connect-main-release') || 'Devers-Connect-1.0.0-release-candidate' }}
           path: app/build/outputs/apk/release/*.apk
