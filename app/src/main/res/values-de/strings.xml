@@ -78,4 +78,7 @@
     <string name="ui_76">Läuft</string>
     <string name="ui_77">Nicht gestartet</string>
     <string name="ui_78">Spielzeit</string>
+    <string name="ui_79">Update heruntergeladen. Installer wird vorbereitet…</string>
+    <string name="ui_80">Update wird heruntergeladen…</string>
+    <string name="ui_81">Erlaube Devers Connect die Installation unbekannter Apps und tippe erneut auf Installieren.</string>
 </resources>
