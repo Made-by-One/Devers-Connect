@@ -86,4 +86,7 @@
     <string name="ui_84">Zu Favoriten hinzufügen</string>
     <string name="ui_85">Aus Favoriten entfernen</string>
     <string name="ui_86">Spiel beenden</string>
+    <string name="ui_87">Gespeicherter Computer</string>
+    <string name="ui_88">Wenn der PC offline ist oder der Server neu gestartet wurde, kannst du die gespeicherte Sitzung hier löschen und den Computer erneut koppeln, sobald er verfügbar ist.</string>
+    <string name="ui_89">Computer vergessen und erneut koppeln</string>
 </resources>
