@@ -29,24 +29,37 @@ jobs:
       - name: Prepare persistent signing key
         if: github.event_name != 'pull_request'
         env:
-          KEYSTORE_BASE64: ${{ secrets.DEVERS_KEYSTORE_BASE64 }}
-          DEVERS_KEYSTORE_PASSWORD: ${{ secrets.DEVERS_KEYSTORE_PASSWORD }}
-          DEVERS_KEY_ALIAS: ${{ secrets.DEVERS_KEY_ALIAS }}
-          DEVERS_KEY_PASSWORD: ${{ secrets.DEVERS_KEY_PASSWORD }}
+          DEVERS_SIGNING_CONFIG: ${{ secrets.DEVERS_SIGNING_CONFIG }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$DEVERS_KEYSTORE_PASSWORD" ] || [ -z "$DEVERS_KEY_ALIAS" ] || [ -z "$DEVERS_KEY_PASSWORD" ]; then
-            echo "::warning::Using temporary debug signing; in-place updates may fail"
+          if [ -z "$DEVERS_SIGNING_CONFIG" ]; then
+            echo "::warning::DEVERS_SIGNING_CONFIG is not set; using temporary debug signing. In-place updates may fail."
             exit 0
           fi
           umask 077
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/devers-signing.jks"
-          echo "DEVERS_KEYSTORE_PATH=$RUNNER_TEMP/devers-signing.jks" >> "$GITHUB_ENV"
+          python3 - <<'PY'
+          import base64, json, os, pathlib
+          config = json.loads(os.environ["DEVERS_SIGNING_CONFIG"])
+          required = ("keystore_base64", "keystore_password", "key_alias", "key_password")
+          missing = [key for key in required if not isinstance(config.get(key), str) or not config[key]]
+          if missing:
+              raise SystemExit("DEVERS_SIGNING_CONFIG is missing required fields: " + ", ".join(missing))
+          data = base64.b64decode(config["keystore_base64"], validate=True)
+          if not data:
+              raise SystemExit("The keystore in DEVERS_SIGNING_CONFIG is empty")
+          path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "devers-signing.jks"
+          path.write_bytes(data)
+          path.chmod(0o600)
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              env.write(f"DEVERS_KEYSTORE_PATH={path}\n")
+              env.write("DEVERS_KEYSTORE_PASSWORD=" + config["keystore_password"] + "\n")
+              env.write("DEVERS_KEY_ALIAS=" + config["key_alias"] + "\n")
+              env.write("DEVERS_KEY_PASSWORD=" + config["key_password"] + "\n")
+          for key in ("keystore_password", "key_password"):
+              print("::add-mask::" + config[key])
+          PY
       - env:
           DEVERS_VERSION_CODE: ${{ github.run_number }}
           DEVERS_VERSION_NAME: ${{ inputs.publish_1_0 && '1.0.0' || '1.0.0-dev' }}
-          DEVERS_KEYSTORE_PASSWORD: ${{ secrets.DEVERS_KEYSTORE_PASSWORD }}
-          DEVERS_KEY_ALIAS: ${{ secrets.DEVERS_KEY_ALIAS }}
-          DEVERS_KEY_PASSWORD: ${{ secrets.DEVERS_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           gradle --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
