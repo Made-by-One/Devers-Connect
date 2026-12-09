@@ -150,9 +150,11 @@ Without this secret, development builds use temporary debug signing and are not 
 
 ### Publish v1.0
 
-A maintainer can manually run the **Android development build** workflow with `publish_1_0` enabled. The workflow builds and checks the signed release variant, then publishes a direct APK and SHA-256 checksum as the `v1.0` GitHub Release. The tag is not overwritten if it already exists.
+A maintainer should first manually run the **Android development build** workflow with `build_1_0_candidate` enabled and `publish_1_0` disabled. This builds and uploads a signed `1.0.0` candidate APK without creating a public stable release. Install and test that exact APK on a physical Android device.
 
-Do not publish v1.0 until the release gates in the API document are completed, including real Android-to-desktop pairing, revocation, TLS pinning, network isolation and packaged-install/update checks.
+Only after all release gates in the API document are completed should a maintainer run the workflow with `publish_1_0` enabled. It builds the signed release variant and publishes a direct APK plus SHA-256 checksum as the `v1.0.0` GitHub Release. The tag is not overwritten if it already exists.
+
+Do not publish v1.0.0 until real Android-to-desktop pairing, revocation, TLS pinning, network isolation and packaged-install/update checks have passed.
 
 ## Project structure
 
