@@ -95,7 +95,6 @@ jobs:
             test "${{ steps.signing.outputs.available }}" = "true" || { echo "::error::A persistent production keystore is required to publish v1.0.1"; exit 1; }
           fi
       - uses: actions/upload-artifact@v4
-        if: github.event_name != 'pull_request'
         with:
           name: Devers-Connect-development-debug
           path: app/build/outputs/apk/debug/*.apk
