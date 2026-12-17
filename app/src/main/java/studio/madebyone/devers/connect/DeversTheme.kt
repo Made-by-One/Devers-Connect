@@ -2,6 +2,11 @@ package studio.madebyone.devers.connect
 
 import android.os.Build
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -25,9 +30,12 @@ import androidx.compose.ui.unit.dp
 internal val LocalGlass = staticCompositionLocalOf { true }
 
 internal fun accentColor(value: String, dark: Boolean): Color {
-    val parsed = if (value.matches(Regex("#[0-9a-fA-F]{6}")))
-        runCatching { Color(android.graphics.Color.parseColor(value)) }.getOrNull() else null
-    if (parsed == null) return if (dark) Color.White else Color(0xFF202024)
+    val neutral = if (dark) Color.White else Color(0xFF202024)
+    val hex = value.uppercase(java.util.Locale.ROOT)
+    if (hex == "#000000" || hex == "#FFFFFF") return neutral
+    val parsed = if (hex.matches(Regex("#[0-9A-F]{6}")))
+        Color(0xFF000000L or hex.substring(1).toLong(16)) else null
+    if (parsed == null) return neutral
     // Keep colored text legible against light and dark surfaces.
     val target = if (dark) Color.White else Color.Black
     var adjusted: Color = parsed
@@ -44,26 +52,44 @@ internal fun accentColor(value: String, dark: Boolean): Color {
 internal fun DeversTheme(dark: Boolean, accent: String, glass: Boolean, content: @Composable () -> Unit) {
     val primary = accentColor(accent, dark)
     val onPrimary = if (primary.luminance() > 0.179f) Color.Black else Color.White
+    val ink = if (dark) Color(0xFFF5F5F7) else Color(0xFF202024)
     val surface = if (dark) Color(0xFF19191D) else Color.White
     val selected = lerp(surface, primary, if (dark) 0.20f else 0.12f)
     val colors = if (dark) darkColorScheme(
-        primary = primary, onPrimary = onPrimary, primaryContainer = selected, onPrimaryContainer = Color.White,
-        secondary = primary, secondaryContainer = selected, onSecondaryContainer = Color.White,
-        background = Color(0xFF101012), onBackground = Color(0xFFF5F5F7),
-        surface = surface, onSurface = Color(0xFFF5F5F7), surfaceVariant = Color(0xFF242429),
-        onSurfaceVariant = Color(0xFFB5B5C0), outline = Color(0xFF797982), outlineVariant = Color(0xFF3D3D45)
+        primary = primary, onPrimary = onPrimary, primaryContainer = selected, onPrimaryContainer = ink,
+        secondary = primary, onSecondary = onPrimary, secondaryContainer = selected, onSecondaryContainer = ink,
+        tertiary = primary, onTertiary = onPrimary, tertiaryContainer = selected, onTertiaryContainer = ink,
+        background = Color(0xFF101012), onBackground = ink,
+        surface = surface, onSurface = ink, surfaceVariant = Color(0xFF242429),
+        onSurfaceVariant = Color(0xFFB5B5C0), outline = Color(0xFF8A8A95), outlineVariant = Color(0xFF3D3D45),
+        surfaceDim = Color(0xFF101012), surfaceBright = Color(0xFF34343A),
+        surfaceContainerLowest = Color(0xFF0C0C0E), surfaceContainerLow = Color(0xFF17171B),
+        surfaceContainer = Color(0xFF1E1E23), surfaceContainerHigh = Color(0xFF29292F),
+        surfaceContainerHighest = Color(0xFF34343A),
+        inverseSurface = Color(0xFFE9E9ED), inverseOnSurface = Color(0xFF202024), inversePrimary = accentColor(accent, false),
+        error = Color(0xFFFFB4AB), onError = Color(0xFF690005), errorContainer = Color(0xFF601410), onErrorContainer = Color(0xFFFFDAD6)
     ) else lightColorScheme(
-        primary = primary, onPrimary = onPrimary, primaryContainer = selected, onPrimaryContainer = Color(0xFF202024),
-        secondary = primary, secondaryContainer = selected, onSecondaryContainer = Color(0xFF202024),
-        background = Color(0xFFF5F5F7), onBackground = Color(0xFF202024),
-        surface = surface, onSurface = Color(0xFF202024), surfaceVariant = Color(0xFFE9E9ED),
-        onSurfaceVariant = Color(0xFF555560), outline = Color(0xFF777780), outlineVariant = Color(0xFFD4D4DC)
+        primary = primary, onPrimary = onPrimary, primaryContainer = selected, onPrimaryContainer = ink,
+        secondary = primary, onSecondary = onPrimary, secondaryContainer = selected, onSecondaryContainer = ink,
+        tertiary = primary, onTertiary = onPrimary, tertiaryContainer = selected, onTertiaryContainer = ink,
+        background = Color(0xFFF5F5F7), onBackground = ink,
+        surface = surface, onSurface = ink, surfaceVariant = Color(0xFFE9E9ED),
+        onSurfaceVariant = Color(0xFF555560), outline = Color(0xFF777780), outlineVariant = Color(0xFFD4D4DC),
+        surfaceDim = Color(0xFFDEDEE4), surfaceBright = Color.White,
+        surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF9F9FB),
+        surfaceContainer = Color(0xFFF0F0F3), surfaceContainerHigh = Color(0xFFE9E9ED),
+        surfaceContainerHighest = Color(0xFFE1E1E6),
+        inverseSurface = Color(0xFF29292F), inverseOnSurface = Color(0xFFF5F5F7), inversePrimary = accentColor(accent, true),
+        error = Color(0xFFB3261E), onError = Color.White, errorContainer = Color(0xFFFFDAD6), onErrorContainer = Color(0xFF410002)
     )
     CompositionLocalProvider(LocalGlass provides glass) {
         MaterialTheme(colorScheme = colors, shapes = Shapes(
             small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(18.dp),
             large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(30.dp)
-        ), content = content)
+        )) {
+            // MaterialTheme does not set LocalContentColor for arbitrary Box/Canvas content.
+            CompositionLocalProvider(LocalContentColor provides colors.onBackground, content = content)
+        }
     }
 }
 
@@ -81,7 +107,7 @@ internal fun DeversBackdrop(content: @Composable () -> Unit) {
             Box(Modifier.align(Alignment.BottomStart).offset(x = (-90).dp, y = 55.dp).size(320.dp)
                 .then(blur).background(Brush.radialGradient(listOf(colors.primary.copy(alpha = 0.12f), Color.Transparent)), CircleShape))
         }
-        content()
+        CompositionLocalProvider(LocalContentColor provides colors.onBackground, content = content)
     }
 }
 
@@ -103,7 +129,9 @@ internal fun GlassCard(modifier: Modifier = Modifier, shape: Shape = RoundedCorn
 @Composable
 internal fun GlassCard(onClick: () -> Unit, modifier: Modifier = Modifier,
                        shape: Shape = RoundedCornerShape(20.dp), content: @Composable ColumnScope.() -> Unit) {
-    Card(onClick = onClick, modifier = modifier, shape = shape, colors = glassColors(), border = glassBorder(), content = content)
+    val interaction = remember { MutableInteractionSource() }
+    Card(onClick = onClick, modifier = modifier.pressMotion(interaction, 0.98f), shape = shape,
+        colors = glassColors(), border = glassBorder(), interactionSource = interaction, content = content)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -115,7 +143,7 @@ internal fun AccentSwatches(value: String, onAccent: (String) -> Unit, accentLab
         options.forEach { option ->
             val selected = value.equals(option, ignoreCase = true)
             val label = if (option == "default") defaultLabel else "$accentLabel $option"
-            FilterChip(selected = selected, onClick = { onAccent(option) },
+            MotionChip(selected = selected, onClick = { onAccent(option) },
                 modifier = Modifier.semantics { contentDescription = label },
                 label = {
                     Box(Modifier.size(24.dp).clip(CircleShape).background(accentColor(option, dark))

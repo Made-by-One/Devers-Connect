@@ -13,3 +13,6 @@ Run Android lint, unit tests and debug build in CI; verify actual Android-to-lau
 
 ## Follow-up
 Pinned game action bar, event history and Android shortcuts/widgets, more connection diagnostics, UI state/repository separation, multi-PC, Wake-on-LAN, Devers Live and internet control. Backend-dependent features require separate Launcher work and security review. Do not expose fictional capabilities.
+
+## Theme and interaction polish
+Explicit foreground roles for transparent Scaffold, navigation and custom Canvas icons; full neutral Material 3 surface palette; theme-aware black/white accents; status/navigation bar icon appearance. Press motion for cards/buttons/chips/switches; screen entrance, cover fade-in, manual pairing expansion and animated progress. Contrast unit tests. Verify physical-device rendering, keyboard, reduced animation settings, and touch behavior before stable release.

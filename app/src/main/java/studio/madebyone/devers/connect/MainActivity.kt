@@ -1,6 +1,13 @@
 package studio.madebyone.devers.connect
 
 import android.os.Bundle
+import androidx.core.view.WindowCompat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.draw.alpha
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -62,6 +69,12 @@ class MainActivity : ComponentActivity() {
             val dark = appearance == "dark" || (appearance == "system" && androidx.compose.foundation.isSystemInDarkTheme())
             var accent by remember { mutableStateOf(preferences.getString("accent", "default") ?: "default") }
             var glass by remember { mutableStateOf(preferences.getBoolean("glass", true)) }
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = !dark
+                }
+            }
             DeversTheme(dark, accent, glass) {
                 DeversBackdrop {
                     ConnectScreen(appearance, { appearance = it; preferences.edit().putString("appearance", it).apply() },
@@ -101,7 +114,7 @@ fun ConnectScreen(
             text = {
                 Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                     (listOf("system" to tr("ui_45")) + languages).forEach { (code, label) ->
-                        TextButton(onClick = {
+                        MotionTextButton(onClick = {
                             language = code
                             prefs.edit().putString("language", code).apply()
                             languageDialog = false
@@ -208,7 +221,7 @@ fun ConnectScreen(
                     if (updateStatus == "ui_81" && errorDetail.isNotBlank()) Text(errorDetail, color = MaterialTheme.colorScheme.error)
                 }
             },
-            confirmButton = { TextButton(enabled = !downloadingUpdate, onClick = {
+            confirmButton = { MotionTextButton(enabled = !downloadingUpdate, onClick = {
                 if (!downloadingUpdate) scope.launch {
                     downloadingUpdate = true
                     updateStatus = ""
@@ -365,7 +378,7 @@ fun ConnectScreen(
         AlertDialog(onDismissRequest = { cancelTarget = null },
             title = { Text(tr("ui_63")) },
             text = { Text(games.firstOrNull { it.id == operation.gameId }?.title ?: tr("ui_59")) },
-            confirmButton = { TextButton(enabled = online && !busy, onClick = {
+            confirmButton = { MotionTextButton(enabled = online && !busy, onClick = {
                 cancelTarget = null
                 runRequest {
                     require(operation.id.matches(Regex("[A-Za-z0-9_-]{1,128}")))
@@ -374,7 +387,7 @@ fun ConnectScreen(
                     }
                 }
             }) { Text(tr("ui_63")) } },
-            dismissButton = { TextButton(onClick = { cancelTarget = null }) { Text(tr("ui_64")) } })
+            dismissButton = { MotionTextButton(onClick = { cancelTarget = null }) { Text(tr("ui_64")) } })
     }
     LaunchedEffect(token, notifications) {
         val service = android.content.Intent(context, ConnectEventService::class.java)
@@ -435,68 +448,88 @@ fun ConnectScreen(
             title = { Text(tr("ui_90")) },
             text = { OutlinedTextField(accentInput, { accentInput = it.take(7) }, label = { Text(tr("ui_91")) },
                 singleLine = true, isError = accentInput.isNotEmpty() && !validAccent, modifier = Modifier.fillMaxWidth()) },
-            confirmButton = { TextButton(enabled = validAccent, onClick = {
+            confirmButton = { MotionTextButton(enabled = validAccent, onClick = {
                 onAccent("#" + accentInput.removePrefix("#").uppercase(Locale.ROOT)); accentDialog = false
             }) { Text(tr("ui_92")) } },
-            dismissButton = { TextButton(onClick = { accentDialog = false }) { Text(tr("ui_64")) } })
+            dismissButton = { MotionTextButton(onClick = { accentDialog = false }) { Text(tr("ui_64")) } })
     }
     if (resetConfirmation || revokeConfirmation) {
         val revoke = revokeConfirmation
         val label = tr(if (revoke) "ui_31" else "ui_89")
         AlertDialog(onDismissRequest = { resetConfirmation = false; revokeConfirmation = false },
             title = { Text(label) }, text = { Text(tr("ui_88")) },
-            confirmButton = { TextButton(enabled = !busy && (!revoke || online), onClick = {
+            confirmButton = { MotionTextButton(enabled = !busy && (!revoke || online), onClick = {
                 resetConfirmation = false; revokeConfirmation = false
                 if (revoke) runRequest {
                     withContext(Dispatchers.IO) { requireNotNull(client).request("/devices/self/revoke", JSONObject(), token = token) }
                     clearLocalPairing()
                 } else clearLocalPairing()
             }) { Text(label) } },
-            dismissButton = { TextButton(onClick = { resetConfirmation = false; revokeConfirmation = false }) { Text(tr("ui_64")) } })
+            dismissButton = { MotionTextButton(onClick = { resetConfirmation = false; revokeConfirmation = false }) { Text(tr("ui_64")) } })
     }
     stopTarget?.let { target ->
         AlertDialog(onDismissRequest = { stopTarget = null }, title = { Text(tr("ui_86")) },
             text = { Text(target.title) },
-            confirmButton = { TextButton(enabled = online && !busy, onClick = {
+            confirmButton = { MotionTextButton(enabled = online && !busy, onClick = {
                 stopTarget = null
                 runRequest {
                     require(target.id.matches(Regex("[A-Za-z0-9_-]{1,128}")))
                     withContext(Dispatchers.IO) { requireNotNull(client).request("/games/" + target.id + "/stop", JSONObject(), token, UUID.randomUUID().toString()) }
                 }
             }) { Text(tr("ui_86")) } },
-            dismissButton = { TextButton(onClick = { stopTarget = null }) { Text(tr("ui_64")) } })
+            dismissButton = { MotionTextButton(onClick = { stopTarget = null }) { Text(tr("ui_64")) } })
     }
-    Scaffold(containerColor = Color.Transparent, bottomBar = {
-        NavigationBar(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = if (glass) 0.88f else 1f), tonalElevation = 0.dp) {
+    val screenKey = if (tab == "Library" && selectedGame != null) "Game:" + selectedGame.id else tab
+    // Animate the current screen in place: never compose two sets of request controls.
+    val entrance = remember { Animatable(1f) }
+    LaunchedEffect(screenKey) {
+        entrance.snapTo(0f)
+        entrance.animateTo(1f, tween(190))
+    }
+    Scaffold(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground, bottomBar = {
+        NavigationBar(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = if (glass) 0.94f else 1f),
+            contentColor = MaterialTheme.colorScheme.onSurface, tonalElevation = 0.dp) {
             listOf("Home" to "⌂", "Library" to "▦", "Devices" to "▣", "Settings" to "⚙").forEach { (name, glyph) ->
-                NavigationBarItem(selected = tab == name, onClick = { if (name == "Library" && tab != "Library") selectedGameId = null; tab = name },
-                    icon = { DeversGlyph(name, Modifier.size(24.dp)) },
+                val active = tab == name || (name == "Home" && tab == "Operations")
+                val iconScale by animateFloatAsState(if (active) 1.10f else 1f, tween(180), label = "navigation scale")
+                NavigationBarItem(selected = active, onClick = {
+                    if (name == "Library") selectedGameId = null
+                    tab = name
+                },
+                    icon = { DeversGlyph(name, Modifier.size(24.dp).graphicsLayer { scaleX = iconScale; scaleY = iconScale }) },
                     colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
                         selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        selectedTextColor = MaterialTheme.colorScheme.primary),
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant),
                     label = { Text(tr(when(name) { "Home" -> "ui_0"; "Library" -> "ui_1"; "Devices" -> "ui_2"; else -> "ui_3" })) })
             }
         }
     }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)
-            .then(if (libraryVisible) Modifier else Modifier.verticalScroll(rememberScrollState())).padding(horizontal = 16.dp, vertical = 10.dp),
+        Column(Modifier.fillMaxSize().padding(padding).graphicsLayer {
+                alpha = 0.72f + 0.28f * entrance.value
+                translationY = (1f - entrance.value) * 7.dp.toPx()
+            }.then(if (libraryVisible) Modifier else Modifier.verticalScroll(rememberScrollState()))
+            .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Box(Modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-                    DeversGlyph("Brand", Modifier.size(26.dp))
+                    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+                        DeversGlyph("Brand", Modifier.size(26.dp))
+                    }
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Devers Connect", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     Text(tr("ui_4", installedVersion), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                IconButton(onClick = { tab = "Operations" }) { DeversGlyph("Activity", Modifier.size(24.dp).semantics { contentDescription = tr("ui_59") }) }
+                MotionIconButton(onClick = { tab = "Operations" }) { DeversGlyph("Activity", Modifier.size(24.dp).semantics { contentDescription = tr("ui_59") }) }
             }
             if (selectedGame != null && tab == "Library") {
                 val game = selectedGame
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(game.title, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                    TextButton(onClick = { selectedGameId = null }) { Text(tr("ui_64")) }
+                    MotionTextButton(onClick = { selectedGameId = null }) { Text(tr("ui_64")) }
                 }
                 GameCover(game, coverDirectory, client, token, online, Modifier.fillMaxWidth().heightIn(max = 260.dp).aspectRatio(16f / 10f))
                 if (!online) Text(tr("ui_62"), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelMedium)
@@ -511,15 +544,15 @@ fun ConnectScreen(
                     }
                 }
                 if (game.state == "running") {
-                    Button(enabled = online && !busy, onClick = { stopTarget = game },
+                    MotionButton(enabled = online && !busy, onClick = { stopTarget = game },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(tr("ui_86")) }
                 } else {
-                    Button(enabled = online && !busy && game.state !in setOf("extracting", "launching", "queued", "cancelling"),
+                    MotionButton(enabled = online && !busy && game.state !in setOf("extracting", "launching", "queued", "cancelling"),
                         onClick = { launchGame(game) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                         Text(tr(if (game.state == "extracting") "ui_61" else "ui_29"))
                     }
                 }
-                OutlinedButton(enabled = online && !busy, onClick = { toggleFavorite(game) }, modifier = Modifier.fillMaxWidth()) {
+                MotionOutlinedButton(enabled = online && !busy, onClick = { toggleFavorite(game) }, modifier = Modifier.fillMaxWidth()) {
                     Text(tr(if (game.favorite) "ui_85" else "ui_84"))
                 }
             } else {
@@ -531,7 +564,9 @@ fun ConnectScreen(
                     }
                 }
             }
-            if (token.isNotEmpty() && !online && tab != "Home") {
+            AnimatedVisibility(visible = token.isNotEmpty() && !online && tab != "Home",
+                enter = fadeIn(tween(160)) + expandVertically(tween(200)),
+                exit = fadeOut(tween(120)) + shrinkVertically(tween(180))) {
                 GlassCard(Modifier.fillMaxWidth()) {
                     Text(tr("ui_62"), Modifier.padding(12.dp), color = MaterialTheme.colorScheme.error)
                 }
@@ -544,7 +579,7 @@ fun ConnectScreen(
                         Text(if (token.isEmpty()) tr("ui_6") else if (online) tr("ui_39") else tr("ui_62"),
                             color = if (online) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                         if (errorDetail.isNotBlank()) Text(errorDetail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
-                        Button(onClick = { tab = if (token.isEmpty()) "Devices" else "Library" }, modifier = Modifier.fillMaxWidth()) {
+                        MotionButton(onClick = { tab = if (token.isEmpty()) "Devices" else "Library" }, modifier = Modifier.fillMaxWidth()) {
                             Text(if (token.isEmpty()) tr("ui_8") else tr("ui_9"))
                         }
                     }
@@ -603,7 +638,7 @@ fun ConnectScreen(
                             Text(games.firstOrNull { it.id == op.gameId }?.title ?: tr("ui_59"), style = MaterialTheme.typography.bodySmall)
                             if (op.total > 0 && op.done >= 0) {
                                 val fraction = (op.done.toDouble() / op.total).coerceIn(0.0, 1.0).toFloat()
-                                LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                                MotionProgress(fraction, Modifier.fillMaxWidth())
                                 Text("${(fraction * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
                             } else LinearProgressIndicator(Modifier.fillMaxWidth())
                         }
@@ -624,27 +659,27 @@ fun ConnectScreen(
                             }))
                             if (operation.total > 0 && operation.done >= 0) {
                                 val fraction = (operation.done.toDouble() / operation.total).coerceIn(0.0, 1.0).toFloat()
-                                LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                                MotionProgress(fraction, Modifier.fillMaxWidth())
                                 Text("${(fraction * 100).toInt()}%")
                             } else LinearProgressIndicator(Modifier.fillMaxWidth())
-                            if (operation.state == "extracting") OutlinedButton(enabled = online && !busy, onClick = { cancelTarget = operation }) { Text(tr("ui_63")) }
+                            if (operation.state == "extracting") MotionOutlinedButton(enabled = online && !busy, onClick = { cancelTarget = operation }) { Text(tr("ui_63")) }
                         }
                     }
                 }
-                TextButton(onClick = { tab = "Home" }) { Text(tr("ui_0")) }
+                MotionTextButton(onClick = { tab = "Home" }) { Text(tr("ui_0")) }
             } else if (tab == "Settings") {
                 GlassCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(tr("ui_87"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(if (token.isNotBlank()) origin else tr("ui_88"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        OutlinedButton(enabled = !busy && token.isNotBlank(), onClick = { resetConfirmation = true }, modifier = Modifier.fillMaxWidth()) {
+                        MotionOutlinedButton(enabled = !busy && token.isNotBlank(), onClick = { resetConfirmation = true }, modifier = Modifier.fillMaxWidth()) {
                             Text(tr("ui_89"))
                         }
                     }
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(tr("ui_65"), Modifier.weight(1f))
-                    Switch(checked = notifications, onCheckedChange = { enabled ->
+                    MotionSwitch(checked = notifications, onCheckedChange = { enabled ->
                         if (enabled && android.os.Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                         else {
                             notifications = enabled
@@ -659,12 +694,12 @@ fun ConnectScreen(
                     Column(Modifier.padding(20.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(tr("ui_50"), Modifier.weight(1f))
-                            Switch(checked = autoUpdates, onCheckedChange = {
+                            MotionSwitch(checked = autoUpdates, onCheckedChange = {
                                 autoUpdates = it
                                 prefs.edit().putBoolean("auto_updates", it).apply()
                             })
                         }
-                        Button(enabled = !checking, onClick = { scope.launch { checkUpdates(true) } }) { Text(tr("ui_49")) }
+                        MotionButton(enabled = !checking, onClick = { scope.launch { checkUpdates(true) } }) { Text(tr("ui_49")) }
                         if (checking) LinearProgressIndicator(Modifier.fillMaxWidth())
                         if (updateStatus.isNotEmpty()) Text(tr(updateStatus))
                         if (updateStatus == "ui_52" && errorDetail.isNotBlank()) Text(errorDetail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
@@ -675,7 +710,7 @@ fun ConnectScreen(
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(tr("ui_55"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         listOf("system" to "ui_56", "light" to "ui_57", "dark" to "ui_58").forEach { (mode, key) ->
-                            TextButton(onClick = { onAppearance(mode) }, modifier = Modifier.fillMaxWidth()) {
+                            MotionTextButton(onClick = { onAppearance(mode) }, modifier = Modifier.fillMaxWidth()) {
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Text(tr(key), Modifier.weight(1f))
                                     RadioButton(selected = appearance == mode, onClick = null)
@@ -689,13 +724,13 @@ fun ConnectScreen(
                         Text(tr("ui_90"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         AccentSwatches(accent, onAccent, tr("ui_90"), tr("ui_93"))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = { accentInput = if (accent == "default") "" else accent; accentDialog = true }, modifier = Modifier.weight(1f)) { Text(tr("ui_91")) }
-                            TextButton(onClick = { onAccent("default") }) { Text(tr("ui_93")) }
+                            MotionOutlinedButton(onClick = { accentInput = if (accent == "default") "" else accent; accentDialog = true }, modifier = Modifier.weight(1f)) { Text(tr("ui_91")) }
+                            MotionTextButton(onClick = { onAccent("default") }) { Text(tr("ui_93")) }
                         }
                         HorizontalDivider()
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(tr("ui_94"), Modifier.weight(1f))
-                            Switch(checked = glass, onCheckedChange = onGlass)
+                            MotionSwitch(checked = glass, onCheckedChange = onGlass)
                         }
                     }
                 }
@@ -727,16 +762,18 @@ fun ConnectScreen(
                         Text(tr("ui_14"), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                Button(modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !busy && polling.isEmpty(), onClick = {
+                MotionButton(modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !busy && polling.isEmpty(), onClick = {
                     scanner.launch(ScanOptions().setOrientationLocked(true).setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt(tr("ui_43")).setBeepEnabled(false))
                 }) { Text(tr("ui_15")) }
-                TextButton(onClick = { manual = !manual }) { Text(if (manual) tr("ui_16") else tr("ui_17")) }
-                if (manual) {
-                OutlinedTextField(origin, { origin = it }, label = { Text(tr("ui_18")) }, singleLine = true, enabled = !busy && polling.isEmpty())
-                OutlinedTextField(fingerprint, { fingerprint = it }, label = { Text(tr("ui_19")) }, enabled = !busy && polling.isEmpty())
+                MotionTextButton(onClick = { manual = !manual }) { Text(if (manual) tr("ui_16") else tr("ui_17")) }
+                AnimatedVisibility(visible = manual, enter = expandVertically(tween(220)) + fadeIn(tween(180)),
+                    exit = shrinkVertically(tween(180)) + fadeOut(tween(120))) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(origin, { origin = it }, label = { Text(tr("ui_18")) }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = manual && !busy && polling.isEmpty())
+                OutlinedTextField(fingerprint, { fingerprint = it }, label = { Text(tr("ui_19")) }, modifier = Modifier.fillMaxWidth(), enabled = manual && !busy && polling.isEmpty())
                 Text(tr("ui_20"))
-                OutlinedTextField(secret, { secret = it }, label = { Text(tr("ui_21")) }, enabled = !busy && polling.isEmpty(), visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
-                Button(enabled = !busy && polling.isEmpty(), onClick = {
+                OutlinedTextField(secret, { secret = it }, label = { Text(tr("ui_21")) }, modifier = Modifier.fillMaxWidth(), enabled = manual && !busy && polling.isEmpty(), visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
+                MotionButton(enabled = manual && !busy && polling.isEmpty(), modifier = Modifier.fillMaxWidth(), onClick = {
                     runRequest {
                         val c = ConnectClient(origin, fingerprint)
                         val result = withContext(Dispatchers.IO) {
@@ -749,8 +786,9 @@ fun ConnectScreen(
                     }
                 }) { Text(tr("ui_22")) }
                 }
+                }
                 if (polling.isNotEmpty()) {
-                    Button(enabled = !busy, onClick = {
+                    MotionButton(enabled = !busy, onClick = {
                         runRequest {
                             val c = requireNotNull(client)
                             val result = withContext(Dispatchers.IO) {
@@ -761,27 +799,27 @@ fun ConnectScreen(
                             else status = "ui_40"
                         }
                     }) { Text(tr("ui_23")) }
-                    TextButton(enabled = !busy, onClick = { polling = ""; client = null }) { Text(tr("ui_24")) }
+                    MotionTextButton(enabled = !busy, onClick = { polling = ""; client = null }) { Text(tr("ui_24")) }
                 }
             } else if (tab == "Library" && token.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(tr("ui_26"), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                    IconButton(enabled = online && !busy, onClick = { runRequest { refreshLibrary(); status = "ui_41" } }) {
+                    MotionIconButton(enabled = online && !busy, onClick = { runRequest { refreshLibrary(); status = "ui_41" } }) {
                         DeversGlyph("Refresh", Modifier.size(24.dp).semantics { contentDescription = tr("ui_25") })
                     }
                 }
                 OutlinedTextField(search, { search = it }, label = { Text(tr("ui_27")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FilterChip(selected = favoritesOnly, onClick = { favoritesOnly = !favoritesOnly }, label = { Text(tr("ui_28")) })
-                    FilterChip(selected = runningOnly, onClick = { runningOnly = !runningOnly }, label = { Text(tr("ui_76")) })
-                    FilterChip(selected = gridMode, onClick = { gridMode = !gridMode; prefs.edit().putBoolean("library_grid", gridMode).apply() },
+                    MotionChip(selected = favoritesOnly, onClick = { favoritesOnly = !favoritesOnly }, label = { Text(tr("ui_28")) })
+                    MotionChip(selected = runningOnly, onClick = { runningOnly = !runningOnly }, label = { Text(tr("ui_76")) })
+                    MotionChip(selected = gridMode, onClick = { gridMode = !gridMode; prefs.edit().putBoolean("library_grid", gridMode).apply() },
                         label = { Text(tr(if (gridMode) "ui_95" else "ui_96")) })
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(tr("ui_46", visibleGames.size), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
                     var expanded by remember { mutableStateOf(false) }
                     Box {
-                        TextButton(onClick = { expanded = true }) { Text(tr(when (sortMode) { "time" -> "ui_98"; "recent" -> "ui_99"; else -> "ui_97" }) + "  ▾") }
+                        MotionTextButton(onClick = { expanded = true }) { Text(tr(when (sortMode) { "time" -> "ui_98"; "recent" -> "ui_99"; else -> "ui_97" }) + "  ▾") }
                         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                             listOf("name" to "ui_97", "time" to "ui_98", "recent" to "ui_99").forEach { (value, label) ->
                                 DropdownMenuItem(text = { Text(tr(label)) }, onClick = {
@@ -796,7 +834,7 @@ fun ConnectScreen(
                         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             DeversGlyph("Library", Modifier.size(40.dp))
                             Text(tr("ui_101"))
-                            if (search.isNotBlank() || favoritesOnly || runningOnly) TextButton(onClick = { search = ""; favoritesOnly = false; runningOnly = false }) { Text(tr("ui_102")) }
+                            if (search.isNotBlank() || favoritesOnly || runningOnly) MotionTextButton(onClick = { search = ""; favoritesOnly = false; runningOnly = false }) { Text(tr("ui_102")) }
                         }
                     }
                 } else {
@@ -816,7 +854,7 @@ fun ConnectScreen(
                                             if (game.state == "running") Text(tr("ui_76"), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                                         }
                                         val favoriteLabel = tr(if (game.favorite) "ui_85" else "ui_84")
-                                        IconButton(enabled = online && !busy, onClick = { toggleFavorite(game) }) {
+                                        MotionIconButton(enabled = online && !busy, onClick = { toggleFavorite(game) }) {
                                             val tint = if (game.favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                             CompositionLocalProvider(LocalContentColor provides tint) {
                                                 DeversGlyph(if (game.favorite) "HeartFilled" else "Heart", Modifier.size(24.dp).semantics { contentDescription = favoriteLabel })
@@ -824,7 +862,7 @@ fun ConnectScreen(
                                         }
                                     }
                                     val pending = game.state in setOf("extracting", "launching", "queued", "cancelling")
-                                    Button(enabled = online && !busy && !pending, onClick = {
+                                    MotionButton(enabled = online && !busy && !pending, onClick = {
                                         if (game.state == "running") stopTarget = game else launchGame(game)
                                     }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                                         Text(tr(when (game.state) { "running" -> "ui_86"; "extracting" -> "ui_61"; "launching" -> "ui_106"; "queued" -> "ui_105"; "cancelling" -> "ui_107"; else -> "ui_29" }), maxLines = 2)
@@ -842,16 +880,18 @@ fun ConnectScreen(
                         Text(origin, style = MaterialTheme.typography.titleMedium)
                         Text(tr(if (online) "ui_39" else "ui_62"), color = if (online) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
                         Text(tr("ui_13"), style = MaterialTheme.typography.bodySmall)
-                        OutlinedButton(enabled = !busy && online, onClick = { revokeConfirmation = true }, modifier = Modifier.fillMaxWidth()) { Text(tr("ui_31")) }
-                        TextButton(enabled = !busy, onClick = { resetConfirmation = true }, modifier = Modifier.fillMaxWidth()) { Text(tr("ui_89")) }
+                        MotionOutlinedButton(enabled = !busy && online, onClick = { revokeConfirmation = true }, modifier = Modifier.fillMaxWidth()) { Text(tr("ui_31")) }
+                        MotionTextButton(enabled = !busy, onClick = { resetConfirmation = true }, modifier = Modifier.fillMaxWidth()) { Text(tr("ui_89")) }
                     }
                 }
             } else {
                 Text(tr("ui_32"))
-                Button(onClick = { tab = "Devices" }) { Text(tr("ui_33")) }
+                MotionButton(onClick = { tab = "Devices" }) { Text(tr("ui_33")) }
             }
             }
-            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            AnimatedVisibility(visible = busy, enter = fadeIn(tween(150)), exit = fadeOut(tween(150))) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
         }
     }
 }
@@ -956,7 +996,11 @@ private fun GameCover(game: GameSummary, directory: java.io.File, client: Connec
     }
     Box(modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
         val image = bitmap
-        if (image != null) Image(image.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        else DeversGlyph("Library", Modifier.size(30.dp))
+        val coverAlpha by animateFloatAsState(if (image != null) 1f else 0f, tween(220), label = "cover")
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+            DeversGlyph("Library", Modifier.size(30.dp))
+        }
+        if (image != null) Image(image.asImageBitmap(), contentDescription = null,
+            modifier = Modifier.fillMaxSize().alpha(coverAlpha), contentScale = ContentScale.Crop)
     }
 }
