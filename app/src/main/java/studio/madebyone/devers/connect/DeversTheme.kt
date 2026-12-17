@@ -30,7 +30,7 @@ internal fun accentColor(value: String, dark: Boolean): Color {
     if (parsed == null) return if (dark) Color.White else Color(0xFF202024)
     // Keep colored text legible against light and dark surfaces.
     val target = if (dark) Color.White else Color.Black
-    var adjusted = parsed
+    var adjusted: Color = parsed
     val backdrop = if (dark) Color(0xFF242429) else Color(0xFFE9E9ED)
     repeat(24) {
         val a = adjusted.luminance()
