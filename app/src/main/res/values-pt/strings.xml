@@ -89,4 +89,22 @@
     <string name="ui_87">Computador guardado</string>
     <string name="ui_88">Se o PC estiver offline ou o servidor tiver sido reiniciado, pode limpar esta sessão guardada aqui e voltar a emparelhar quando o computador estiver disponível.</string>
     <string name="ui_89">Esquecer o computador e emparelhar novamente</string>
+    <string name="ui_90">Cor de destaque</string>
+    <string name="ui_91">Cor HEX personalizada</string>
+    <string name="ui_92">Aplicar</string>
+    <string name="ui_93">Padrão</string>
+    <string name="ui_94">Cartões de vidro</string>
+    <string name="ui_95">Grade</string>
+    <string name="ui_96">Lista</string>
+    <string name="ui_97">Por nome</string>
+    <string name="ui_98">Por tempo de jogo</string>
+    <string name="ui_99">Recentes</string>
+    <string name="ui_100">Jogados recentemente</string>
+    <string name="ui_101">Nenhum jogo encontrado</string>
+    <string name="ui_102">Limpar filtros</string>
+    <string name="ui_103">Diagnóstico de conexão</string>
+    <string name="ui_104">Biblioteca salva</string>
+    <string name="ui_105">Na fila</string>
+    <string name="ui_106">Iniciando</string>
+    <string name="ui_107">Cancelando</string>
 </resources>

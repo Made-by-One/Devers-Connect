@@ -89,4 +89,22 @@
     <string name="ui_87">Saved computer</string>
     <string name="ui_88">If the PC is offline or its server was restarted, you can clear this saved session here and pair again when the PC is available.</string>
     <string name="ui_89">Forget computer and pair again</string>
+    <string name="ui_90">Accent color</string>
+    <string name="ui_91">Custom HEX color</string>
+    <string name="ui_92">Apply</string>
+    <string name="ui_93">Default</string>
+    <string name="ui_94">Glass cards</string>
+    <string name="ui_95">Grid</string>
+    <string name="ui_96">List</string>
+    <string name="ui_97">By name</string>
+    <string name="ui_98">By playtime</string>
+    <string name="ui_99">Recently played</string>
+    <string name="ui_100">Recently played</string>
+    <string name="ui_101">No games found</string>
+    <string name="ui_102">Clear filters</string>
+    <string name="ui_103">Connection diagnostics</string>
+    <string name="ui_104">Saved library</string>
+    <string name="ui_105">Queued</string>
+    <string name="ui_106">Launching</string>
+    <string name="ui_107">Cancelling</string>
 </resources>

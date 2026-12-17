@@ -89,4 +89,22 @@
     <string name="ui_87">Gespeicherter Computer</string>
     <string name="ui_88">Wenn der PC offline ist oder der Server neu gestartet wurde, kannst du die gespeicherte Sitzung hier löschen und den Computer erneut koppeln, sobald er verfügbar ist.</string>
     <string name="ui_89">Computer vergessen und erneut koppeln</string>
+    <string name="ui_90">Akzentfarbe</string>
+    <string name="ui_91">Eigene HEX-Farbe</string>
+    <string name="ui_92">Anwenden</string>
+    <string name="ui_93">Standard</string>
+    <string name="ui_94">Glaskarten</string>
+    <string name="ui_95">Raster</string>
+    <string name="ui_96">Liste</string>
+    <string name="ui_97">Nach Name</string>
+    <string name="ui_98">Nach Spielzeit</string>
+    <string name="ui_99">Zuletzt gespielt</string>
+    <string name="ui_100">Zuletzt gespielt</string>
+    <string name="ui_101">Keine Spiele gefunden</string>
+    <string name="ui_102">Filter zurücksetzen</string>
+    <string name="ui_103">Verbindungsdiagnose</string>
+    <string name="ui_104">Gespeicherte Bibliothek</string>
+    <string name="ui_105">In Warteschlange</string>
+    <string name="ui_106">Wird gestartet</string>
+    <string name="ui_107">Wird abgebrochen</string>
 </resources>

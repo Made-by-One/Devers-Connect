@@ -89,4 +89,22 @@
     <string name="ui_87">Сохранённый компьютер</string>
     <string name="ui_88">Если ПК недоступен или сервер был перезапущен, здесь можно очистить сохранённую сессию и выполнить сопряжение заново, когда компьютер будет доступен.</string>
     <string name="ui_89">Забыть компьютер и подключить заново</string>
+    <string name="ui_90">Акцентный цвет</string>
+    <string name="ui_91">Свой цвет HEX</string>
+    <string name="ui_92">Применить</string>
+    <string name="ui_93">По умолчанию</string>
+    <string name="ui_94">Стеклянные карточки</string>
+    <string name="ui_95">Сетка</string>
+    <string name="ui_96">Список</string>
+    <string name="ui_97">По названию</string>
+    <string name="ui_98">По времени игры</string>
+    <string name="ui_99">Недавние</string>
+    <string name="ui_100">Недавно запущенные</string>
+    <string name="ui_101">Игры не найдены</string>
+    <string name="ui_102">Сбросить фильтры</string>
+    <string name="ui_103">Диагностика подключения</string>
+    <string name="ui_104">Сохранённая библиотека</string>
+    <string name="ui_105">В очереди</string>
+    <string name="ui_106">Запуск</string>
+    <string name="ui_107">Отмена</string>
 </resources>
