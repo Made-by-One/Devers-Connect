@@ -68,9 +68,22 @@ jobs:
             signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
             apk=(app/build/outputs/apk/release/*.apk)
             "$signer" verify --print-certs "${apk[0]}" > "$RUNNER_TEMP/cert.txt"
-            grep -Fq 'Signer #1 certificate SHA-256 digest: ceae1245fa52bc90a4d288ac1ed1eb20b864869f15cd7bea808906885d9f0350' "$RUNNER_TEMP/cert.txt"
+            grep -i 'SHA-256' "$RUNNER_TEMP/cert.txt" | tr -d ':' | grep -i 'ceae1245fa52bc90a4d288ac1ed1eb20b864869f15cd7bea808906885d9f0350' || { echo "::error::Unexpected release signing certificate"; exit 1; }
+            python3 - <<'PYTHON'
+            import glob, json, os
+            with open("app/build/outputs/apk/release/output-metadata.json") as f:
+                data = json.load(f)
+            assert data["applicationId"] == "studio.madebyone.devers.connect"
+            output, = data["elements"]
+            print(output["versionCode"], output["versionName"])
+            assert output["versionCode"] == int(os.environ["DEVERS_VERSION_CODE"]) > 212
+            assert output["versionName"] == "1.0.2"
+            assert glob.glob("app/build/outputs/apk/release/*.apk") == ["app/build/outputs/apk/release/" + output["outputFile"]]
+            PYTHON
             "$(dirname "$signer")/aapt" dump badging "${apk[0]}" > "$RUNNER_TEMP/badging.txt"
-            grep -F "package: name='studio.madebyone.devers.connect' versionCode='$DEVERS_VERSION_CODE' versionName='1.0.2'" "$RUNNER_TEMP/badging.txt"
+            head -1 "$RUNNER_TEMP/badging.txt"
+            grep -F "versionName='1.0.2'" "$RUNNER_TEMP/badging.txt"
+            grep -F "versionCode='$DEVERS_VERSION_CODE'" "$RUNNER_TEMP/badging.txt"
           fi
       - uses: actions/upload-artifact@v4
         if: steps.signing.outputs.available == 'true'
