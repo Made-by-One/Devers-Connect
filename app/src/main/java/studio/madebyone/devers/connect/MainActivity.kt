@@ -48,7 +48,23 @@ class MainActivity : ComponentActivity() {
             val preferences = remember { getSharedPreferences("connect_settings", 0) }
             var appearance by remember { mutableStateOf(preferences.getString("appearance", "dark") ?: "dark") }
             val dark = appearance == "dark" || (appearance == "system" && androidx.compose.foundation.isSystemInDarkTheme())
-            MaterialTheme(colorScheme = if (dark) darkColorScheme(primary = Color.White, onPrimary = Color.Black, background = Color(0xFF101012), surface = Color(0xFF19191D), surfaceVariant = Color(0xFF242429), secondaryContainer = Color(0xFF34343A), onSecondaryContainer = Color.White) else lightColorScheme(primary = Color(0xFF202024), onPrimary = Color.White, background = Color(0xFFF5F5F7), surface = Color.White, surfaceVariant = Color(0xFFE9E9ED), secondaryContainer = Color(0xFFDCDCE2), onSecondaryContainer = Color(0xFF202024)), shapes = Shapes(small = RoundedCornerShape(16.dp), medium = RoundedCornerShape(24.dp), large = RoundedCornerShape(32.dp))) {
+            val colors = with(DeversPalette) {
+                if (dark) darkColorScheme(
+                    primary = darkText, onPrimary = darkBackground,
+                    background = darkBackground, surface = darkSurface, surfaceVariant = darkRaised,
+                    onSurface = darkText, outline = darkMuted, secondaryContainer = Color(0xFF34343A),
+                    onSecondaryContainer = darkText
+                ) else lightColorScheme(
+                    primary = lightText, onPrimary = lightSurface,
+                    background = lightBackground, surface = lightSurface, surfaceVariant = lightRaised,
+                    onSurface = lightText, outline = lightMuted, secondaryContainer = lightLine,
+                    onSecondaryContainer = lightText
+                )
+            }
+            MaterialTheme(colorScheme = colors, shapes = Shapes(
+                small = RoundedCornerShape(16.dp), medium = RoundedCornerShape(24.dp),
+                large = RoundedCornerShape(32.dp)
+            )) {
                 ConnectScreen(appearance) { appearance = it; preferences.edit().putString("appearance", it).apply() }
             }
         }
