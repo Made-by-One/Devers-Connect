@@ -89,4 +89,24 @@
     <string name="ui_87">Збережений комп’ютер</string>
     <string name="ui_88">Якщо ПК недоступний або сервер перезапущено, тут можна очистити збережений сеанс і створити пару знову, коли комп’ютер буде доступний.</string>
     <string name="ui_89">Забути комп’ютер і підключити знову</string>
+    <string name="ui_90">Акцентний колір</string>
+    <string name="ui_91">Власний колір HEX</string>
+    <string name="ui_92">Застосувати</string>
+    <string name="ui_93">Типовий</string>
+    <string name="ui_94">Скляні картки</string>
+    <string name="ui_95">Сітка</string>
+    <string name="ui_96">Список</string>
+    <string name="ui_97">За назвою</string>
+    <string name="ui_98">За часом гри</string>
+    <string name="ui_99">Нещодавні</string>
+    <string name="ui_100">Нещодавно запущені</string>
+    <string name="ui_101">Ігри не знайдено</string>
+    <string name="ui_102">Скинути фільтри</string>
+    <string name="ui_103">Діагностика з’єднання</string>
+    <string name="ui_104">Збережена бібліотека</string>
+    <string name="ui_105">У черзі</string>
+    <string name="ui_106">Запуск</string>
+    <string name="ui_107">Скасування</string>
+    <string name="mods_enabled">Workmods · Увімкнено модів · %1$d</string>
+    <string name="mods_profile">Профіль · %1$s</string>
 </resources>

@@ -89,4 +89,24 @@
     <string name="ui_87">已保存的电脑</string>
     <string name="ui_88">如果电脑离线或服务器已重启，可以在此清除此保存的会话，并在电脑可用时重新配对。</string>
     <string name="ui_89">忘记电脑并重新配对</string>
+    <string name="ui_90">强调色</string>
+    <string name="ui_91">自定义 HEX 颜色</string>
+    <string name="ui_92">应用</string>
+    <string name="ui_93">默认</string>
+    <string name="ui_94">玻璃卡片</string>
+    <string name="ui_95">网格</string>
+    <string name="ui_96">列表</string>
+    <string name="ui_97">按名称</string>
+    <string name="ui_98">按游戏时长</string>
+    <string name="ui_99">最近游玩</string>
+    <string name="ui_100">最近游玩</string>
+    <string name="ui_101">未找到游戏</string>
+    <string name="ui_102">清除筛选</string>
+    <string name="ui_103">连接诊断</string>
+    <string name="ui_104">已保存的游戏库</string>
+    <string name="ui_105">排队中</string>
+    <string name="ui_106">启动中</string>
+    <string name="ui_107">正在取消</string>
+    <string name="mods_enabled">Workmods · 已启用模组 · %1$d</string>
+    <string name="mods_profile">配置 · %1$s</string>
 </resources>

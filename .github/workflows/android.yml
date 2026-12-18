@@ -1,26 +1,9 @@
-name: Android development build
+name: Android build and signed preview
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
-    inputs:
-      build_1_0_candidate:
-        description: Build and upload a signed v1.0.1 candidate APK without publishing a stable release
-        type: boolean
-        default: false
-      publish_1_0:
-        description: Publish v1.0.1 after candidate validation and device testing
-        type: boolean
-        default: false
-      confirm_device_testing:
-        description: Confirm physical Android-to-desktop release gates have passed
-        type: boolean
-        default: false
-      publish_1_0_1:
-        description: Publish signed Devers Connect v1.0.1 after CI checks pass
-        type: boolean
-        default: false
 concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
@@ -40,7 +23,7 @@ jobs:
           gradle-version: '8.9'
       - name: Prepare persistent signing key
         id: signing
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
           DEVERS_SIGNING_CONFIG: ${{ secrets.DEVERS_SIGNING_CONFIG }}
         run: |
@@ -72,44 +55,28 @@ jobs:
               print("::add-mask::" + config[key])
           PY
           echo "available=true" >> "$GITHUB_OUTPUT"
-      - env:
+      - name: Validate Android and verify the signed candidate
+        env:
           DEVERS_VERSION_CODE: ${{ github.run_number }}
-          DEVERS_VERSION_NAME: ${{ ((inputs.publish_1_0_1 || (github.event_name == 'push' && contains(github.event.head_commit.message, '[release 1.0.1]'))) && '1.0.1') || ((inputs.publish_1_0 || (github.event_name == 'push' && contains(github.event.head_commit.message, '[release 1.0.0]'))) && '1.0.0') || (inputs.build_1_0_candidate && '1.0.0-rc') || '1.0.0-dev' }}
+          DEVERS_VERSION_NAME: 1.0.2-rc.1
         run: |
           set -euo pipefail
           gradle --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
-          if [ "${{ github.event_name }}" != "pull_request" ]; then
-            if [ "${{ steps.signing.outputs.available }}" = "true" ]; then
-              gradle --no-daemon :app:lintRelease :app:assembleRelease
-            elif [ "${{ inputs.build_1_0_candidate || inputs.publish_1_0 || inputs.publish_1_0_1 }}" = "true" ]; then
-              echo "::error::A persistent signing key is required for a v1.0.1 candidate or release build"
-              exit 1
-            else
-              echo "::warning::Skipping signed release build because DEVERS_SIGNING_CONFIG is not configured"
-            fi
-          fi
-          if [ "${{ inputs.publish_1_0_1 || (github.event_name == 'push' && contains(github.event.head_commit.message, '[release 1.0.1]')) || inputs.publish_1_0 || (github.event_name == 'push' && contains(github.event.head_commit.message, '[release 1.0.0]')) }}" = "true" ]; then
-            if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-              test "${{ inputs.confirm_device_testing }}" = "true" || { echo "::error::Confirm that physical Android-to-desktop release gates passed before publishing v1.0.1"; exit 1; }
-            fi
-            test "${{ steps.signing.outputs.available }}" = "true" || { echo "::error::A persistent production keystore is required to publish v1.0.1"; exit 1; }
+          if [ "${{ github.event_name }}" != "pull_request" ] && [ "$GITHUB_REF" = refs/heads/main ]; then
+            test "${{ steps.signing.outputs.available }}" = true || { echo "::error::Persistent signing key required"; exit 1; }
+            gradle --no-daemon :app:lintRelease :app:assembleRelease
+            signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
+            "$signer" verify app/build/outputs/apk/release/*.apk
           fi
       - uses: actions/upload-artifact@v4
-        if: github.event_name != 'pull_request'
+        if: steps.signing.outputs.available == 'true'
         with:
-          name: Devers-Connect-development-debug
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v4
-        if: (github.event_name == 'push' && steps.signing.outputs.available == 'true') || (github.event_name == 'workflow_dispatch' && (inputs.build_1_0_candidate || inputs.publish_1_0 || inputs.publish_1_0_1))
-        with:
-          name: ${{ (inputs.publish_1_0_1 || (github.event_name == 'push' && contains(github.event.head_commit.message, '[release 1.0.1]'))) && 'Devers-Connect-1.0.1-release-candidate' || ((github.event_name == 'push' && contains(github.event.head_commit.message, '[release 1.0.0]')) && 'Devers-Connect-1.0.0-release-candidate') || (github.event_name == 'push' && 'Devers-Connect-main-release') || 'Devers-Connect-1.0.0-release-candidate' }}
+          name: Devers-Connect-1.0.2-rc.1-release-candidate
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
   publish:
-    if: (github.event_name == 'workflow_dispatch' && inputs.publish_1_0_1 && github.ref == 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release 1.0.1]'))
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release 1.0.2-rc.1]'))
     needs: [build]
     runs-on: ubuntu-latest
     permissions:
@@ -117,7 +84,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Devers-Connect-1.0.1-release-candidate
+          name: Devers-Connect-1.0.2-rc.1-release-candidate
           path: release
       - name: Publish direct APK asset (no ZIP wrapper)
         env:
@@ -129,10 +96,10 @@ jobs:
           test -n "$apk"
           test -s "$apk"
           mkdir -p publish
-          cp "$apk" publish/Devers-Connect-1.0.1.apk
-          (cd publish && sha256sum Devers-Connect-1.0.1.apk > SHA256SUMS.txt)
-          if gh release view v1.0.1 >/dev/null 2>&1; then
-            echo "::error::v1.0.1 already exists; refusing to overwrite a published release"
+          cp "$apk" publish/Devers-Connect-1.0.2-rc.1.apk
+          (cd publish && sha256sum Devers-Connect-1.0.2-rc.1.apk > SHA256SUMS.txt)
+          if gh release view v1.0.2-rc.1 >/dev/null 2>&1; then
+            echo "::error::v1.0.2-rc.1 already exists; refusing to overwrite a published release"
             exit 1
           fi
-          gh release create v1.0.1 publish/Devers-Connect-1.0.1.apk publish/SHA256SUMS.txt --target "${GITHUB_SHA}" --title "Devers Connect 1.0.1" --notes "Devers Connect 1.0.1. Direct Android APK download. SHA-256 checksum included. Install the APK directly on Android; no ZIP extraction required."
+          gh release create v1.0.2-rc.1 publish/Devers-Connect-1.0.2-rc.1.apk publish/SHA256SUMS.txt --target "${GITHUB_SHA}" --title "Devers Connect 1.0.2-rc.1" --prerelease --notes "Android preview. New home screen, navigation, appearance and motion options. Game details can show the Devers ID, version and active Workmods profile from Launcher 2.0. Signed APK with SHA-256. Physical upgrade, pairing and remote control tests are still pending. Stay on 1.0.1 for stable use."
