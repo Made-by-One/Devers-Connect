@@ -1,4 +1,4 @@
-name: Android build and signed preview
+name: Android build and signed release
 on:
   push:
     branches: [main]
@@ -58,7 +58,7 @@ jobs:
       - name: Validate Android and verify the signed candidate
         env:
           DEVERS_VERSION_CODE: ${{ github.run_number }}
-          DEVERS_VERSION_NAME: 1.0.2-rc.1
+          DEVERS_VERSION_NAME: 1.0.2
         run: |
           set -euo pipefail
           gradle --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
@@ -66,17 +66,21 @@ jobs:
             test "${{ steps.signing.outputs.available }}" = true || { echo "::error::Persistent signing key required"; exit 1; }
             gradle --no-daemon :app:lintRelease :app:assembleRelease
             signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
-            "$signer" verify app/build/outputs/apk/release/*.apk
+            apk=(app/build/outputs/apk/release/*.apk)
+            "$signer" verify --print-certs "${apk[0]}" > "$RUNNER_TEMP/cert.txt"
+            grep -Fq 'Signer #1 certificate SHA-256 digest: ceae1245fa52bc90a4d288ac1ed1eb20b864869f15cd7bea808906885d9f0350' "$RUNNER_TEMP/cert.txt"
+            "$(dirname "$signer")/aapt" dump badging "${apk[0]}" > "$RUNNER_TEMP/badging.txt"
+            grep -F "package: name='studio.madebyone.devers.connect' versionCode='$DEVERS_VERSION_CODE' versionName='1.0.2'" "$RUNNER_TEMP/badging.txt"
           fi
       - uses: actions/upload-artifact@v4
         if: steps.signing.outputs.available == 'true'
         with:
-          name: Devers-Connect-1.0.2-rc.1-release-candidate
+          name: Devers-Connect-1.0.2-release
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
   publish:
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release 1.0.2-rc.1]'))
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release 1.0.2]'))
     needs: [build]
     runs-on: ubuntu-latest
     permissions:
@@ -84,7 +88,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Devers-Connect-1.0.2-rc.1-release-candidate
+          name: Devers-Connect-1.0.2-release
           path: release
       - name: Publish direct APK asset (no ZIP wrapper)
         env:
@@ -96,10 +100,10 @@ jobs:
           test -n "$apk"
           test -s "$apk"
           mkdir -p publish
-          cp "$apk" publish/Devers-Connect-1.0.2-rc.1.apk
-          (cd publish && sha256sum Devers-Connect-1.0.2-rc.1.apk > SHA256SUMS.txt)
-          if gh release view v1.0.2-rc.1 >/dev/null 2>&1; then
-            echo "::error::v1.0.2-rc.1 already exists; refusing to overwrite a published release"
+          cp "$apk" publish/Devers-Connect-1.0.2.apk
+          (cd publish && sha256sum Devers-Connect-1.0.2.apk > SHA256SUMS.txt)
+          if gh release view v1.0.2 >/dev/null 2>&1; then
+            echo "::error::v1.0.2 already exists; refusing to overwrite a published release"
             exit 1
           fi
-          gh release create v1.0.2-rc.1 publish/Devers-Connect-1.0.2-rc.1.apk publish/SHA256SUMS.txt --target "${GITHUB_SHA}" --title "Devers Connect 1.0.2-rc.1" --prerelease --notes "Android preview. New home screen, navigation, appearance and motion options. Game details can show the Devers ID, version and active Workmods profile from Launcher 2.0. Signed APK with SHA-256. Physical upgrade, pairing and remote control tests are still pending. Stay on 1.0.1 for stable use."
+          gh release create v1.0.2 publish/Devers-Connect-1.0.2.apk publish/SHA256SUMS.txt --target "${GITHUB_SHA}" --title "Devers Connect 1.0.2" --latest --notes "Android 1.0.2 brings the redesigned home screen, navigation, appearance and motion settings. With Launcher 2.0, game details show the game ID, version and active Workmods profile when available. Install the signed APK over 1.0.1 or 1.0.2-rc.1. SHA-256 included. Physical device upgrade, pairing and remote control have not been independently verified for this patch."
