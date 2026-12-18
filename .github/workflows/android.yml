@@ -68,9 +68,13 @@ jobs:
             signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
             apk=(app/build/outputs/apk/release/*.apk)
             "$signer" verify --print-certs "${apk[0]}" > "$RUNNER_TEMP/cert.txt"
-            grep -Fq 'Signer #1 certificate SHA-256 digest: ceae1245fa52bc90a4d288ac1ed1eb20b864869f15cd7bea808906885d9f0350' "$RUNNER_TEMP/cert.txt"
-            "$(dirname "$signer")/aapt" dump badging "${apk[0]}" > "$RUNNER_TEMP/badging.txt"
-            grep -F "package: name='studio.madebyone.devers.connect' versionCode='$DEVERS_VERSION_CODE' versionName='1.0.2'" "$RUNNER_TEMP/badging.txt"
+            grep -i 'SHA-256' "$RUNNER_TEMP/cert.txt" | tr -d ':' | grep -i 'ceae1245fa52bc90a4d288ac1ed1eb20b864869f15cd7bea808906885d9f0350' || { echo "::error::Unexpected release signing certificate"; exit 1; }
+            analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+            "$analyzer" apk summary "${apk[0]}"
+            test "$("$analyzer" manifest application-id "${apk[0]}")" = studio.madebyone.devers.connect
+            test "$("$analyzer" manifest version-code "${apk[0]}")" = "$DEVERS_VERSION_CODE"
+            test "$DEVERS_VERSION_CODE" -gt 212
+            test "$("$analyzer" manifest version-name "${apk[0]}")" = "1.0.2"
           fi
       - uses: actions/upload-artifact@v4
         if: steps.signing.outputs.available == 'true'
