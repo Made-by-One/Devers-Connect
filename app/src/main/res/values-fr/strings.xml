@@ -89,6 +89,24 @@
     <string name="ui_87">Ordinateur enregistré</string>
     <string name="ui_88">Si le PC est hors ligne ou si le serveur a redémarré, vous pouvez effacer cette session enregistrée ici et associer à nouveau l’ordinateur lorsqu’il sera disponible.</string>
     <string name="ui_89">Oublier l’ordinateur et associer à nouveau</string>
+    <string name="ui_90">Couleur accentuée</string>
+    <string name="ui_91">Couleur HEX personnalisée</string>
+    <string name="ui_92">Appliquer</string>
+    <string name="ui_93">Par défaut</string>
+    <string name="ui_94">Cartes en verre</string>
+    <string name="ui_95">Grille</string>
+    <string name="ui_96">Liste</string>
+    <string name="ui_97">Par nom</string>
+    <string name="ui_98">Par temps de jeu</string>
+    <string name="ui_99">Récents</string>
+    <string name="ui_100">Récemment joués</string>
+    <string name="ui_101">Aucun jeu trouvé</string>
+    <string name="ui_102">Réinitialiser les filtres</string>
+    <string name="ui_103">Diagnostic de connexion</string>
+    <string name="ui_104">Bibliothèque enregistrée</string>
+    <string name="ui_105">En attente</string>
+    <string name="ui_106">Lancement</string>
+    <string name="ui_107">Annulation</string>
     <string name="mods_enabled">Workmods · Mods activés · %1$d</string>
     <string name="mods_profile">Profil · %1$s</string>
 </resources>

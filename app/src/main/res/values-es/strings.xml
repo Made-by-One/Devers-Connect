@@ -89,6 +89,24 @@
     <string name="ui_87">Ordenador guardado</string>
     <string name="ui_88">Si el PC está desconectado o el servidor se ha reiniciado, puedes borrar aquí esta sesión guardada y volver a vincularlo cuando esté disponible.</string>
     <string name="ui_89">Olvidar el ordenador y volver a vincular</string>
+    <string name="ui_90">Color de acento</string>
+    <string name="ui_91">Color HEX personalizado</string>
+    <string name="ui_92">Aplicar</string>
+    <string name="ui_93">Predeterminado</string>
+    <string name="ui_94">Tarjetas de vidrio</string>
+    <string name="ui_95">Cuadrícula</string>
+    <string name="ui_96">Lista</string>
+    <string name="ui_97">Por nombre</string>
+    <string name="ui_98">Por tiempo de juego</string>
+    <string name="ui_99">Recientes</string>
+    <string name="ui_100">Jugados recientemente</string>
+    <string name="ui_101">No se encontraron juegos</string>
+    <string name="ui_102">Borrar filtros</string>
+    <string name="ui_103">Diagnóstico de conexión</string>
+    <string name="ui_104">Biblioteca guardada</string>
+    <string name="ui_105">En cola</string>
+    <string name="ui_106">Iniciando</string>
+    <string name="ui_107">Cancelando</string>
     <string name="mods_enabled">Workmods · Mods activos · %1$d</string>
     <string name="mods_profile">Perfil · %1$s</string>
 </resources>
