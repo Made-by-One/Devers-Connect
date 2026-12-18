@@ -13,7 +13,7 @@
 
 Devers Connect is the Android companion for [Devers Launcher](https://github.com/Made-by-One/Devers-Launcher). It pairs with a desktop launcher over a local network and lets you browse your game library, manage favorites, request game launches and follow supported operations from your phone.
 
-> **[Latest stable release](https://github.com/Made-by-One/Devers-Connect/releases/latest).** Devers Connect is the Android companion for Devers Launcher 1.9. Pair your phone with the desktop launcher over your local network to browse the library, manage favorites, launch or stop supported games and follow operations from Android.
+> **[Latest stable release](https://github.com/Made-by-One/Devers-Connect/releases/latest).** Connect 1.0.2 works with Launcher 1.9 and 2.0. Launcher 2.0 also supplies game version and Workmods profile details. Pair your phone with the desktop launcher over your local network to browse the library, manage favorites, launch or stop supported games and follow operations from Android.
 
 ## What it does
 

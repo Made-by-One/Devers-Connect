@@ -23,6 +23,14 @@ class UpdateCheckerTest {
     }
 
     @Test
+    fun upgradeTo102FromBothPublishedVersions() {
+        assertTrue(UpdateChecker.isNewerVersion("1.0.1", "v1.0.2"))
+        assertTrue(UpdateChecker.isNewerVersion("1.0.2-rc.1", "v1.0.2"))
+        assertFalse(UpdateChecker.isNewerVersion("1.0.2", "v1.0.2"))
+        assertFalse(UpdateChecker.isNewerVersion("1.0.1", "v1.0.2-rc.1"))
+    }
+
+    @Test
     fun acceptsStablePatchUpdate() {
         assertTrue(UpdateChecker.isNewerVersion("1.0.0", "v1.0.1"))
         assertFalse(UpdateChecker.isNewerVersion("1.0.1", "v1.0.0"))

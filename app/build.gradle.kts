@@ -11,7 +11,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = System.getenv("DEVERS_VERSION_CODE")?.toInt() ?: 1
-        versionName = System.getenv("DEVERS_VERSION_NAME") ?: "1.0.2-dev"
+        versionName = System.getenv("DEVERS_VERSION_NAME") ?: "1.0.2"
     }
     val releaseStore = System.getenv("DEVERS_KEYSTORE_PATH")
     signingConfigs {
