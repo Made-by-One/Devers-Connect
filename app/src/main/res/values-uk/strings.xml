@@ -89,4 +89,6 @@
     <string name="ui_87">Збережений комп’ютер</string>
     <string name="ui_88">Якщо ПК недоступний або сервер перезапущено, тут можна очистити збережений сеанс і створити пару знову, коли комп’ютер буде доступний.</string>
     <string name="ui_89">Забути комп’ютер і підключити знову</string>
+    <string name="mods_enabled">Workmods · Увімкнено модів · %1$d</string>
+    <string name="mods_profile">Профіль · %1$s</string>
 </resources>

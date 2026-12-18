@@ -89,4 +89,6 @@
     <string name="ui_87">Ordinateur enregistré</string>
     <string name="ui_88">Si le PC est hors ligne ou si le serveur a redémarré, vous pouvez effacer cette session enregistrée ici et associer à nouveau l’ordinateur lorsqu’il sera disponible.</string>
     <string name="ui_89">Oublier l’ordinateur et associer à nouveau</string>
+    <string name="mods_enabled">Workmods · Mods activés · %1$d</string>
+    <string name="mods_profile">Profil · %1$s</string>
 </resources>

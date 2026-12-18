@@ -89,4 +89,6 @@
     <string name="ui_87">已保存的电脑</string>
     <string name="ui_88">如果电脑离线或服务器已重启，可以在此清除此保存的会话，并在电脑可用时重新配对。</string>
     <string name="ui_89">忘记电脑并重新配对</string>
+    <string name="mods_enabled">Workmods · 已启用模组 · %1$d</string>
+    <string name="mods_profile">配置 · %1$s</string>
 </resources>

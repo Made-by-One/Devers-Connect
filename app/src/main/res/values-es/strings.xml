@@ -89,4 +89,6 @@
     <string name="ui_87">Ordenador guardado</string>
     <string name="ui_88">Si el PC está desconectado o el servidor se ha reiniciado, puedes borrar aquí esta sesión guardada y volver a vincularlo cuando esté disponible.</string>
     <string name="ui_89">Olvidar el ordenador y volver a vincular</string>
+    <string name="mods_enabled">Workmods · Mods activos · %1$d</string>
+    <string name="mods_profile">Perfil · %1$s</string>
 </resources>

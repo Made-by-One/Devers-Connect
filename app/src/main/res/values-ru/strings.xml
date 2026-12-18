@@ -89,4 +89,6 @@
     <string name="ui_87">Сохранённый компьютер</string>
     <string name="ui_88">Если ПК недоступен или сервер был перезапущен, здесь можно очистить сохранённую сессию и выполнить сопряжение заново, когда компьютер будет доступен.</string>
     <string name="ui_89">Забыть компьютер и подключить заново</string>
+    <string name="mods_enabled">Workmods · Включено модов · %1$d</string>
+    <string name="mods_profile">Профиль · %1$s</string>
 </resources>

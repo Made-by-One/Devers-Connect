@@ -89,4 +89,6 @@
     <string name="ui_87">Saved computer</string>
     <string name="ui_88">If the PC is offline or its server was restarted, you can clear this saved session here and pair again when the PC is available.</string>
     <string name="ui_89">Forget computer and pair again</string>
+    <string name="mods_enabled">Workmods · Enabled mods · %1$d</string>
+    <string name="mods_profile">Profile · %1$s</string>
 </resources>

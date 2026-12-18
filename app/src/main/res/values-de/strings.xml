@@ -89,4 +89,6 @@
     <string name="ui_87">Gespeicherter Computer</string>
     <string name="ui_88">Wenn der PC offline ist oder der Server neu gestartet wurde, kannst du die gespeicherte Sitzung hier löschen und den Computer erneut koppeln, sobald er verfügbar ist.</string>
     <string name="ui_89">Computer vergessen und erneut koppeln</string>
+    <string name="mods_enabled">Workmods · Aktive Mods · %1$d</string>
+    <string name="mods_profile">Profil · %1$s</string>
 </resources>

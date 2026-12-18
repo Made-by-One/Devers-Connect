@@ -1,6 +1,18 @@
-# Devers Connect API v1 — draft
+# Devers Connect API v1
 
-Status: development contract, not a released protocol.
+The ecosystem development branch adds optional fields to v1.
+Keep using the opaque game id for every action. Never use catalog_game_id
+as a URL identifier. On supported PCs /info advertises catalog.identity
+and mods.read. Older clients may ignore all additions. Example game fields:
+
+```json
+{"catalog_game_id":"mbo-demo","game_version":"0.1.0","mods":{"enabled_count":1,"profile":"Demo"}}
+```
+
+The desktop keeps all mod paths and credentials private. No matching profile
+is represented as an empty string. Missing mods means no linked snapshot.
+Use the operation_id returned by launch to correlate extraction and session
+events. The event id is independently usable for notification deduplication.
 
 ## Transport and trust
 HTTPS only. Each desktop installation has its own persistent TLS key and certificate. Pairing QR contains the HTTPS origin, SHA-256 certificate fingerprint and a random single-use 128-bit pairing secret (expires after 120 seconds). The client verifies the fingerprint before transmitting any secret; no trust-all TLS mode. Manual pairing requires independently comparing the fingerprint on both screens. The desktop user explicitly approves the pending device. Store only hashes of random 256-bit bearer tokens on the server, and store client tokens using Android Keystore-backed encryption. Revocation invalidates all subsequent requests and event connections. Never log secrets. The HTTPS listener binds only to the selected private LAN IPv4 interface on stable TCP port 52100; no automatic port forwarding. The launcher can restart the listener on application startup when saved paired devices exist and automatic startup is enabled. Fully exiting the launcher stops the listener; closing to the system tray keeps the launcher process and listener alive. Certificate identity and approved-device token hashes persist across restarts. Discovery via _devers-connect._tcp.local is untrusted metadata only.

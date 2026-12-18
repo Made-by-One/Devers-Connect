@@ -399,6 +399,13 @@ fun ConnectScreen(appearance: String, onAppearance: (String) -> Unit) {
                 if (game.description.isNotBlank()) Text(game.description, style = MaterialTheme.typography.bodyMedium)
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val metadata = game.ecosystem
+                        metadata.catalogId?.let { Text("Devers ID · $it") }
+                        metadata.version?.let { Text(tr("ui_4", it)) }
+                        metadata.enabled?.let { count ->
+                            Text(tr("mods_enabled", count))
+                            metadata.profile?.let { Text(tr("mods_profile", it)) }
+                        }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(tr("ui_78")); Text(tr("ui_47", game.playtime / 60)) }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(tr("ui_72")); Text(game.launchCount.toString()) }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(tr("ui_73")); Text(game.gameType) }
@@ -682,7 +689,8 @@ private fun decodeGames(array: org.json.JSONArray): List<GameSummary> =
             item.optLong("playtime_seconds"), item.optString("state", "idle"),
             item.optBoolean("cover_available"), item.optLong("cover_version"),
             item.optInt("launch_count"), item.optLong("last_played"), item.optString("type", "game"),
-            item.optLong("size_bytes"), item.optString("description")
+            item.optLong("size_bytes"), item.optString("description"),
+            ecosystem = EcosystemSummary.read(item)
         )
     }
 
@@ -700,7 +708,8 @@ private data class GameSummary(
     val lastPlayed: Long = 0,
     val gameType: String = "game",
     val sizeBytes: Long = 0,
-    val description: String = ""
+    val description: String = "",
+    val ecosystem: EcosystemSummary = EcosystemSummary()
 )
 
 @Composable
