@@ -109,4 +109,5 @@
     <string name="ui_107">Annulation</string>
     <string name="mods_enabled">Workmods · Mods activés · %1$d</string>
     <string name="mods_profile">Profil · %1$s</string>
+    <string name="pair_desktop">Ouvre Devers Connect dans Devers Launcher et crée un code QR.</string>
 </resources>

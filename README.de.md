@@ -10,6 +10,14 @@ Steuere deine Devers-Launcher-Bibliothek von einem Android-Handy im selben lokal
 
 Android · [Download](https://github.com/Made-by-One/Devers-Connect/releases/latest) · [Website öffnen](https://made-by-one.github.io/)
 
+<p align="center">
+  <img src="docs/screenshots/mobile.png" alt="Devers Connect · ◐" width="280"> &nbsp; <img src="docs/screenshots/mobile-light.png" alt="Devers Connect · ◑" width="280">
+</p>
+
+**[Versionshinweise · 1.0.3](docs/release-1.0.3.md)**
+
+Scanne den QR-Code auf der Startseite oder wähle die manuelle Einrichtung. Nach der Kopplung siehst du dort Bibliothek, Favoriten und Vorgänge.
+
 ## Funktionen
 
 - QR-Kopplung mit Bestätigung am PC und Prüfung des HTTPS-Zertifikats.

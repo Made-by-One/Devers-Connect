@@ -54,12 +54,13 @@ internal fun DeversTheme(dark: Boolean, accent: String, glass: Boolean, content:
     val onPrimary = if (primary.luminance() > 0.179f) Color.Black else Color.White
     val ink = if (dark) DeversPalette.darkText else DeversPalette.lightText
     val surface = if (dark) Color(0xFF19191D) else Color.White
-    val selected = lerp(surface, primary, if (dark) 0.20f else 0.12f)
+    val highlight = if (accent == "default") DeversPalette.darkAccent else primary
+    val selected = lerp(surface, highlight, if (dark) 0.34f else 0.14f)
     val colors = if (dark) darkColorScheme(
         primary = primary, onPrimary = onPrimary, primaryContainer = selected, onPrimaryContainer = ink,
         secondary = primary, onSecondary = onPrimary, secondaryContainer = selected, onSecondaryContainer = ink,
         tertiary = primary, onTertiary = onPrimary, tertiaryContainer = selected, onTertiaryContainer = ink,
-        background = DeversPalette.darkSurface, onBackground = ink,
+        background = DeversPalette.darkBackground, onBackground = ink,
         surface = surface, onSurface = ink, surfaceVariant = Color(0xFF242429),
         onSurfaceVariant = Color(0xFFB5B5C0), outline = Color(0xFF8A8A95), outlineVariant = Color(0xFF3D3D45),
         surfaceDim = DeversPalette.darkSurface, surfaceBright = Color(0xFF34343A),
@@ -103,9 +104,9 @@ internal fun DeversBackdrop(content: @Composable () -> Unit) {
             // Older versions use radial gradients; no text or interactive content is blurred.
             val blur = if (Build.VERSION.SDK_INT >= 31) Modifier.blur(38.dp) else Modifier
             Box(Modifier.align(Alignment.TopEnd).offset(x = 75.dp, y = (-80).dp).size(350.dp)
-                .then(blur).background(Brush.radialGradient(listOf(colors.primary.copy(alpha = 0.19f), Color.Transparent)), CircleShape))
+                .then(blur).background(Brush.radialGradient(listOf(colors.secondaryContainer.copy(alpha = 0.29f), Color.Transparent)), CircleShape))
             Box(Modifier.align(Alignment.BottomStart).offset(x = (-90).dp, y = 55.dp).size(320.dp)
-                .then(blur).background(Brush.radialGradient(listOf(colors.primary.copy(alpha = 0.12f), Color.Transparent)), CircleShape))
+                .then(blur).background(Brush.radialGradient(listOf(colors.secondaryContainer.copy(alpha = 0.20f), Color.Transparent)), CircleShape))
         }
         CompositionLocalProvider(LocalContentColor provides colors.onBackground, content = content)
     }
@@ -118,17 +119,21 @@ private fun glassColors(): CardColors = CardDefaults.cardColors(
 )
 
 @Composable
-private fun glassBorder(): BorderStroke = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f))
+private fun glassBorder(): BorderStroke = BorderStroke(1.dp, Brush.linearGradient(listOf(
+    MaterialTheme.colorScheme.outline.copy(alpha = 0.65f),
+    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+    MaterialTheme.colorScheme.outlineVariant
+)))
 
 @Composable
-internal fun GlassCard(modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(20.dp),
+internal fun GlassCard(modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(24.dp),
                        content: @Composable ColumnScope.() -> Unit) {
     Card(modifier = modifier, shape = shape, colors = glassColors(), border = glassBorder(), content = content)
 }
 
 @Composable
 internal fun GlassCard(onClick: () -> Unit, modifier: Modifier = Modifier,
-                       shape: Shape = RoundedCornerShape(20.dp), content: @Composable ColumnScope.() -> Unit) {
+                       shape: Shape = RoundedCornerShape(24.dp), content: @Composable ColumnScope.() -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     Card(onClick = onClick, modifier = modifier.pressMotion(interaction, 0.98f), shape = shape,
         colors = glassColors(), border = glassBorder(), interactionSource = interaction, content = content)

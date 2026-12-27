@@ -58,7 +58,7 @@ jobs:
       - name: Validate Android and verify the signed candidate
         env:
           DEVERS_VERSION_CODE: ${{ github.run_number }}
-          DEVERS_VERSION_NAME: 1.0.2
+          DEVERS_VERSION_NAME: 1.0.3
         run: |
           set -euo pipefail
           gradle --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
@@ -74,25 +74,26 @@ jobs:
             test "$("$analyzer" manifest application-id "${apk[0]}")" = studio.madebyone.devers.connect
             test "$("$analyzer" manifest version-code "${apk[0]}")" = "$DEVERS_VERSION_CODE"
             test "$DEVERS_VERSION_CODE" -gt 212
-            test "$("$analyzer" manifest version-name "${apk[0]}")" = "1.0.2"
+            test "$("$analyzer" manifest version-name "${apk[0]}")" = "1.0.3"
           fi
       - uses: actions/upload-artifact@v4
         if: steps.signing.outputs.available == 'true'
         with:
-          name: Devers-Connect-1.0.2-release
+          name: Devers-Connect-1.0.3-release
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
   publish:
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release 1.0.2]'))
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release 1.0.3]'))
     needs: [build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: Devers-Connect-1.0.2-release
+          name: Devers-Connect-1.0.3-release
           path: release
       - name: Publish direct APK asset (no ZIP wrapper)
         env:
@@ -104,10 +105,10 @@ jobs:
           test -n "$apk"
           test -s "$apk"
           mkdir -p publish
-          cp "$apk" publish/Devers-Connect-1.0.2.apk
-          (cd publish && sha256sum Devers-Connect-1.0.2.apk > SHA256SUMS.txt)
-          if gh release view v1.0.2 >/dev/null 2>&1; then
-            echo "::error::v1.0.2 already exists; refusing to overwrite a published release"
+          cp "$apk" publish/Devers-Connect-1.0.3.apk
+          (cd publish && sha256sum Devers-Connect-1.0.3.apk > SHA256SUMS.txt)
+          if gh release view v1.0.3 >/dev/null 2>&1; then
+            echo "::error::v1.0.3 already exists; refusing to overwrite a published release"
             exit 1
           fi
-          gh release create v1.0.2 publish/Devers-Connect-1.0.2.apk publish/SHA256SUMS.txt --target "${GITHUB_SHA}" --title "Devers Connect 1.0.2" --latest --notes "Android 1.0.2 brings the redesigned home screen, navigation, appearance and motion settings. With Launcher 2.0, game details show the game ID, version and active Workmods profile when available. Install the signed APK over 1.0.1 or 1.0.2-rc.1. SHA-256 included. Physical device upgrade, pairing and remote control have not been independently verified for this patch."
+          gh release create v1.0.3 publish/Devers-Connect-1.0.3.apk publish/SHA256SUMS.txt --target "${GITHUB_SHA}" --title "Devers Connect 1.0.3" --latest --notes-file docs/release-1.0.3.md

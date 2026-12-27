@@ -10,6 +10,14 @@
 
 Android · [Скачать](https://github.com/Made-by-One/Devers-Connect/releases/latest) · [Открыть сайт](https://made-by-one.github.io/)
 
+<p align="center">
+  <img src="docs/screenshots/mobile.png" alt="Devers Connect · ◐" width="280"> &nbsp; <img src="docs/screenshots/mobile-light.png" alt="Devers Connect · ◑" width="280">
+</p>
+
+**[Что нового · 1.0.3](docs/release-1.0.3.md)**
+
+Сканируйте QR-код прямо с главного экрана или выберите ручную настройку. После привязки здесь появятся библиотека, избранное и операции.
+
 ## Возможности
 
 - Сопряжение по QR с подтверждением на ПК и проверкой HTTPS-сертификата.

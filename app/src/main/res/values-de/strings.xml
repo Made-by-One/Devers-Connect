@@ -109,4 +109,5 @@
     <string name="ui_107">Wird abgebrochen</string>
     <string name="mods_enabled">Workmods · Aktive Mods · %1$d</string>
     <string name="mods_profile">Profil · %1$s</string>
+    <string name="pair_desktop">Öffne Devers Connect in Devers Launcher und erstelle einen QR-Code.</string>
 </resources>

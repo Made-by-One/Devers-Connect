@@ -10,6 +10,14 @@ Control your Devers Launcher library from an Android phone on the same local net
 
 Android · [Download](https://github.com/Made-by-One/Devers-Connect/releases/latest) · [Open website](https://made-by-one.github.io/)
 
+<p align="center">
+  <img src="docs/screenshots/mobile.png" alt="Devers Connect · ◐" width="280"> &nbsp; <img src="docs/screenshots/mobile-light.png" alt="Devers Connect · ◑" width="280">
+</p>
+
+**[Release notes · 1.0.3](docs/release-1.0.3.md)**
+
+Scan a QR code directly from Home or choose manual setup. Once paired, Home shows your library, favorites and operations.
+
 ## Features
 
 - QR pairing with desktop approval and pinned HTTPS certificates.

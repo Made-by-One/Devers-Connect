@@ -109,4 +109,5 @@
     <string name="ui_107">Скасування</string>
     <string name="mods_enabled">Workmods · Увімкнено модів · %1$d</string>
     <string name="mods_profile">Профіль · %1$s</string>
+    <string name="pair_desktop">У Devers Launcher відкрий розділ Devers Connect і створи QR-код.</string>
 </resources>

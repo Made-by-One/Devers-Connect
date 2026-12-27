@@ -20,8 +20,8 @@ See [API v1](api-v1.md), [1.0.2 redesign](redesign-1.0.2.md) and the [ecosystem 
 
 The [Android workflow](../.github/workflows/android.yml) runs lint, tests and a build. Stable release APKs require the persistent signing key supplied through the repository secret `DEVERS_SIGNING_CONFIG`. It contains keystore_base64, keystore_password, key_alias and key_password. Never commit the keystore or credentials. Back up the signing key securely.
 
-The current workflow builds version 1.0.2 with an increasing run-number version code, verifies the APK's signing certificate and manifest, and publishes the APK and SHA-256 checksums on an authorized main release commit. Review the current workflow before any future version change; do not overwrite existing release tags.
+The current workflow builds version 1.0.3 with an increasing run-number version code, verifies the APK's signing certificate and manifest, and publishes the APK and SHA-256 checksums on an authorized main release commit. Review the current workflow before any future version change; do not overwrite existing release tags.
 
-The updater uses GitHub's latest stable release and hands installation to Android for confirmation. Physical upgrade, pairing and remote-control acceptance testing for 1.0.2 remains separate from the automated CI checks.
+The updater uses GitHub's latest stable release and hands installation to Android for confirmation. Physical upgrade, pairing and remote-control acceptance testing for 1.0.3 remains separate from the automated CI checks.
 
 The [previous README](reference/README.md) preserves the older setup and release instructions for historical reference.

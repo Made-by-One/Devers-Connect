@@ -109,4 +109,5 @@
     <string name="ui_107">Отмена</string>
     <string name="mods_enabled">Workmods · Включено модов · %1$d</string>
     <string name="mods_profile">Профиль · %1$s</string>
+    <string name="pair_desktop">В Devers Launcher открой раздел Devers Connect и создай QR-код.</string>
 </resources>

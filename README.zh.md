@@ -10,6 +10,14 @@
 
 Android · [下载](https://github.com/Made-by-One/Devers-Connect/releases/latest) · [打开网站](https://made-by-one.github.io/)
 
+<p align="center">
+  <img src="docs/screenshots/mobile.png" alt="Devers Connect · ◐" width="280"> &nbsp; <img src="docs/screenshots/mobile-light.png" alt="Devers Connect · ◑" width="280">
+</p>
+
+**[更新说明 · 1.0.3](docs/release-1.0.3.md)**
+
+在首页扫描二维码或选择手动设置。配对后，首页会显示游戏库、收藏和操作进度。
+
 ## 功能
 
 - 通过二维码配对，在电脑上确认并验证 HTTPS 证书。

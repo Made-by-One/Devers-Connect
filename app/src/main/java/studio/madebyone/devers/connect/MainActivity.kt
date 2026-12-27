@@ -259,6 +259,12 @@ fun ConnectScreen(
             } catch (e: Exception) { status = "ui_36" }
         }
     }
+    fun scanPairingCode() {
+        tab = "Devices"
+        scanner.launch(ScanOptions().setOrientationLocked(true)
+            .setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt(tr("ui_43")).setBeepEnabled(false))
+    }
+
     fun runRequest(action: suspend () -> Unit) {
         if (busy) return
         busy = true
@@ -487,9 +493,14 @@ fun ConnectScreen(
         entrance.animateTo(1f, tween(190))
     }
     Scaffold(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground, bottomBar = {
-        NavigationBar(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = if (glass) 0.94f else 1f),
+        NavigationBar(
+            modifier = Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)
+                .clip(RoundedCornerShape(36.dp))
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(36.dp)),
+            windowInsets = WindowInsets(0, 0, 0, 0),
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = if (glass) 0.94f else 1f),
             contentColor = MaterialTheme.colorScheme.onSurface, tonalElevation = 0.dp) {
-            listOf("Home" to "⌂", "Library" to "▦", "Devices" to "▣", "Settings" to "⚙").forEach { (name, glyph) ->
+            listOf("Home", "Library", "Devices", "Settings").forEach { name ->
                 val active = tab == name || (name == "Home" && tab == "Operations")
                 val iconScale by animateFloatAsState(if (active) 1.10f else 1f, tween(180), label = "navigation scale")
                 NavigationBarItem(selected = active, onClick = {
@@ -502,7 +513,8 @@ fun ConnectScreen(
                         selectedTextColor = MaterialTheme.colorScheme.primary,
                         unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant),
-                    label = { Text(tr(when(name) { "Home" -> "ui_0"; "Library" -> "ui_1"; "Devices" -> "ui_2"; else -> "ui_3" })) })
+                    alwaysShowLabel = false,
+                    label = { Text(tr(when(name) { "Home" -> "ui_0"; "Library" -> "ui_1"; "Devices" -> "ui_2"; else -> "ui_3" }), maxLines = 1, overflow = TextOverflow.Ellipsis) })
             }
         }
     }) { padding ->
@@ -579,38 +591,74 @@ fun ConnectScreen(
                 }
             }
             if (tab == "Home") {
-                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface))).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(32.dp))) {
-                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        DeversGlyph("Devices", Modifier.size(52.dp))
+                val colors = MaterialTheme.colorScheme
+                val heroShape = RoundedCornerShape(30.dp)
+                Box(Modifier.fillMaxWidth().clip(heroShape).background(colors.surface)
+                    .border(1.dp, colors.outlineVariant, heroShape)) {
+                    SignalField(if (accent == "default") DeversPalette.darkAccent else colors.primary,
+                        Modifier.matchParentSize())
+                    Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(Modifier.size(46.dp).clip(RoundedCornerShape(16.dp))
+                            .background(colors.surfaceVariant), contentAlignment = Alignment.Center) {
+                            DeversGlyph("Devices", Modifier.size(26.dp))
+                        }
                         Text(tr("ui_5"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-                        Text(if (token.isEmpty()) tr("ui_6") else if (online) tr("ui_39") else tr("ui_62"),
+                        Text(if (token.isEmpty()) tr("ui_34") else if (online) tr("ui_39") else tr("ui_62"),
                             color = if (online) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                         if (errorDetail.isNotBlank()) Text(errorDetail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
-                        MotionButton(onClick = { tab = if (token.isEmpty()) "Devices" else "Library" }, modifier = Modifier.fillMaxWidth()) {
-                            Text(if (token.isEmpty()) tr("ui_8") else tr("ui_9"))
+                        MotionButton(
+                            enabled = token.isNotEmpty() || (!busy && polling.isEmpty()),
+                            onClick = { if (token.isEmpty()) scanPairingCode() else tab = "Library" },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                        ) {
+                            DeversGlyph(if (token.isEmpty()) "Scan" else "Library", Modifier.size(20.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Text(if (token.isEmpty()) tr("ui_15") else tr("ui_9"))
                         }
                     }
                 }
-                Text(tr("ui_10"), style = MaterialTheme.typography.titleLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatTile(tr("ui_1"), if (token.isEmpty()) "—" else games.size.toString(), "Library", Modifier.weight(1f))
-                    StatTile(tr("ui_28"), if (token.isEmpty()) "—" else games.count { it.favorite }.toString(), "Heart", Modifier.weight(1f))
-                }
-                GlassCard(Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                        DeversGlyph("Library", Modifier.size(30.dp))
-                        Spacer(Modifier.width(14.dp))
-                        Text(if (token.isEmpty()) "—" else tr("ui_47", games.sumOf { it.playtime } / 60), style = MaterialTheme.typography.titleMedium)
+                if (token.isEmpty()) {
+                    Text(tr("ui_8"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    GlassCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            listOf("pair_desktop", "ui_20").forEachIndexed { index, key ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(Modifier.size(32.dp).clip(RoundedCornerShape(16.dp))
+                                        .background(colors.surfaceVariant), contentAlignment = Alignment.Center) {
+                                        Text((index + 1).toString(), style = MaterialTheme.typography.labelLarge)
+                                    }
+                                    Spacer(Modifier.width(14.dp))
+                                    Text(tr(key), style = MaterialTheme.typography.bodyMedium)
+                                }
+                            }
+                            HorizontalDivider(color = colors.outlineVariant)
+                            MotionOutlinedButton(
+                                enabled = !busy && polling.isEmpty(),
+                                onClick = { manual = true; tab = "Devices" },
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            ) { Text(tr("ui_17")) }
+                        }
                     }
-                }
-                GlassCard(Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                        DeversGlyph("Shield", Modifier.size(30.dp))
-                        Spacer(Modifier.width(14.dp))
-                        Column { Text(tr("ui_13"), fontWeight = FontWeight.Medium); Text(tr("ui_14"), style = MaterialTheme.typography.bodySmall) }
+                    GlassCard(Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                            DeversGlyph("Shield", Modifier.size(30.dp))
+                            Spacer(Modifier.width(14.dp))
+                            Column { Text(tr("ui_13"), fontWeight = FontWeight.Medium); Text(tr("ui_14"), style = MaterialTheme.typography.bodySmall) }
+                        }
                     }
-                }
-                if (token.isNotEmpty()) {
+                } else {
+                    Text(tr("ui_10"), style = MaterialTheme.typography.titleLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        StatTile(tr("ui_1"), games.size.toString(), "Library", Modifier.weight(1f))
+                        StatTile(tr("ui_28"), games.count { it.favorite }.toString(), "Heart", Modifier.weight(1f))
+                    }
+                    GlassCard(Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                            DeversGlyph("Clock", Modifier.size(26.dp))
+                            Spacer(Modifier.width(14.dp))
+                            Text(tr("ui_47", games.sumOf { it.playtime } / 60), style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
                     val quickGroups = listOf(tr("ui_28") to games.filter { it.favorite }.take(12),
                         tr("ui_100") to games.filter { it.lastPlayed > 0 }.sortedByDescending { it.lastPlayed }.take(12))
                     quickGroups.forEach { (label, entries) ->
@@ -628,26 +676,26 @@ fun ConnectScreen(
                             }
                         }
                     }
-                }
-                GlassCard(onClick = { tab = "Operations" }, modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                        DeversGlyph("Library", Modifier.size(28.dp))
-                        Spacer(Modifier.width(14.dp))
-                        Text(tr("ui_59"), Modifier.weight(1f), fontWeight = FontWeight.Medium)
-                        Text(if (operationsAvailable) operations.size.toString() else "—")
-                        Spacer(Modifier.width(8.dp))
-                        Text("›")
-                    }
-                    Column(Modifier.padding(horizontal = 18.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (!online || !operationsAvailable) Text(tr("ui_62"), style = MaterialTheme.typography.bodySmall)
-                        else if (operations.isEmpty()) Text(tr("ui_60"), style = MaterialTheme.typography.bodySmall)
-                        else operations.take(2).forEach { op ->
-                            Text(games.firstOrNull { it.id == op.gameId }?.title ?: tr("ui_59"), style = MaterialTheme.typography.bodySmall)
-                            if (op.total > 0 && op.done >= 0) {
-                                val fraction = (op.done.toDouble() / op.total).coerceIn(0.0, 1.0).toFloat()
-                                MotionProgress(fraction, Modifier.fillMaxWidth())
-                                Text("${(fraction * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
-                            } else LinearProgressIndicator(Modifier.fillMaxWidth())
+                    GlassCard(onClick = { tab = "Operations" }, modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                            DeversGlyph("Activity", Modifier.size(28.dp))
+                            Spacer(Modifier.width(14.dp))
+                            Text(tr("ui_59"), Modifier.weight(1f), fontWeight = FontWeight.Medium)
+                            Text(if (operationsAvailable) operations.size.toString() else "—")
+                            Spacer(Modifier.width(8.dp))
+                            Text("›")
+                        }
+                        Column(Modifier.padding(horizontal = 18.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (!online || !operationsAvailable) Text(tr("ui_62"), style = MaterialTheme.typography.bodySmall)
+                            else if (operations.isEmpty()) Text(tr("ui_60"), style = MaterialTheme.typography.bodySmall)
+                            else operations.take(2).forEach { op ->
+                                Text(games.firstOrNull { it.id == op.gameId }?.title ?: tr("ui_59"), style = MaterialTheme.typography.bodySmall)
+                                if (op.total > 0 && op.done >= 0) {
+                                    val fraction = (op.done.toDouble() / op.total).coerceIn(0.0, 1.0).toFloat()
+                                    MotionProgress(fraction, Modifier.fillMaxWidth())
+                                    Text("${(fraction * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
+                                } else LinearProgressIndicator(Modifier.fillMaxWidth())
+                            }
                         }
                     }
                 }
@@ -769,9 +817,8 @@ fun ConnectScreen(
                         Text(tr("ui_14"), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                MotionButton(modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !busy && polling.isEmpty(), onClick = {
-                    scanner.launch(ScanOptions().setOrientationLocked(true).setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt(tr("ui_43")).setBeepEnabled(false))
-                }) { Text(tr("ui_15")) }
+                MotionButton(modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    enabled = !busy && polling.isEmpty(), onClick = ::scanPairingCode) { Text(tr("ui_15")) }
                 MotionTextButton(onClick = { manual = !manual }) { Text(if (manual) tr("ui_16") else tr("ui_17")) }
                 AnimatedVisibility(visible = manual, enter = expandVertically(tween(220)) + fadeIn(tween(180)),
                     exit = shrinkVertically(tween(180)) + fadeOut(tween(120))) {
@@ -934,12 +981,33 @@ private data class GameSummary(
 )
 
 @Composable
+private fun SignalField(tint: Color, modifier: Modifier) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        drawCircle(Brush.radialGradient(listOf(tint.copy(alpha = 0.78f), tint.copy(alpha = 0f)),
+            Offset(w * 0.91f, h), w * 0.55f), w * 0.55f, Offset(w * 0.91f, h))
+        val step = 8.dp.toPx()
+        val pixel = 3.dp.toPx()
+        for (x in 1..16) for (y in 1..10) {
+            if ((13*x + 7*y + x*y) % 31 > x + 2*y) {
+                drawRect(Color.White.copy(alpha = (11-y)*0.042f),
+                    Offset(w-x*step, h-y*step), Size(pixel, pixel))
+            }
+        }
+    }
+}
+
+@Composable
 private fun StatTile(label: String, value: String, glyph: String, modifier: Modifier) {
     GlassCard(modifier, shape = RoundedCornerShape(26.dp)) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            DeversGlyph(glyph, Modifier.size(24.dp))
-            Text(value, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold)
-            Text(label, style = MaterialTheme.typography.labelMedium)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(value, Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.SemiBold)
+                DeversGlyph(glyph, Modifier.size(22.dp))
+            }
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -957,6 +1025,17 @@ private fun DeversGlyph(name: String, modifier: Modifier = Modifier) {
             drawPath(p, ink, style=Stroke(1.7f*u, cap=StrokeCap.Round))
         }
         when(name) {
+            "Clock" -> {
+                drawCircle(ink, 9*u, Offset(12*u,12*u), style = Stroke(1.7f*u))
+                path(12f to 7f, 12f to 12f, 16f to 14f)
+            }
+            "Scan" -> {
+                path(3f to 8f, 3f to 3f, 8f to 3f)
+                path(16f to 3f, 21f to 3f, 21f to 8f)
+                path(3f to 16f, 3f to 21f, 8f to 21f)
+                path(16f to 21f, 21f to 21f, 21f to 16f)
+                line(4f,12f,20f,12f)
+            }
             "Home" -> path(3f to 11f,12f to 3f,21f to 11f,19f to 11f,19f to 21f,5f to 21f,5f to 11f,closed=true)
             "Library" -> { for(x in listOf(4f,10f,16f)) drawRoundRect(ink,Offset(x*u,4*u),Size(4*u,16*u),androidx.compose.ui.geometry.CornerRadius(u),style=Stroke(1.5f*u)) }
             "Devices" -> { drawRoundRect(ink,Offset(2*u,3*u),Size(20*u,14*u),androidx.compose.ui.geometry.CornerRadius(2*u),style=Stroke(1.7f*u)); line(12f,17f,12f,21f); line(7f,21f,17f,21f) }

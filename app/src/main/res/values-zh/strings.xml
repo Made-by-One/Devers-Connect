@@ -109,4 +109,5 @@
     <string name="ui_107">正在取消</string>
     <string name="mods_enabled">Workmods · 已启用模组 · %1$d</string>
     <string name="mods_profile">配置 · %1$s</string>
+    <string name="pair_desktop">在 Devers Launcher 中打开 Devers Connect 并生成二维码。</string>
 </resources>

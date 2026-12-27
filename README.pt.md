@@ -10,6 +10,14 @@ Controle sua biblioteca do Devers Launcher pelo Android na mesma rede local.
 
 Android · [Baixar](https://github.com/Made-by-One/Devers-Connect/releases/latest) · [Abrir site](https://made-by-one.github.io/)
 
+<p align="center">
+  <img src="docs/screenshots/mobile.png" alt="Devers Connect · ◐" width="280"> &nbsp; <img src="docs/screenshots/mobile-light.png" alt="Devers Connect · ◑" width="280">
+</p>
+
+**[Novidades · 1.0.3](docs/release-1.0.3.md)**
+
+Leia o código QR na tela inicial ou escolha a configuração manual. Após o pareamento, a tela mostra a biblioteca, os favoritos e as operações.
+
 ## Funcionalidades
 
 - Pareamento por QR com aprovação no computador e verificação do certificado HTTPS.
